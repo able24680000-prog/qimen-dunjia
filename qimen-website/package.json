@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "verify:qimen": "node scripts/verify-qimen.mjs",
+    "verify:web-engine": "python3 -B -m unittest discover -s tests -p test_web_engine.py",
     "verify:knowledge": "node scripts/verify-knowledge.mjs",
     "knowledge:update": "node scripts/update-judgement-table.mjs"
   },
