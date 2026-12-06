@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { runQimen } from '../src/lib/browserEngine.js'
+import { calendarBoundaryNotes } from '../src/lib/calendarBoundary.js'
 import {
   appendCasebookRecord, readCasebook, clearCasebook, CASEBOOK_KEY, CASEBOOK_CHANGED,
 } from '../src/lib/casebookStorage.js'
@@ -64,4 +65,12 @@ test('casebook appends latest records, signals changes and clears only the curre
     if (previousWindow) globalThis.window = previousWindow
     else delete globalThis.window
   }
+})
+
+test('calendar warnings only copy applicable, distinct notes and tolerate old payloads', () => {
+  const solar = '接近立春交节（约15分钟内）；须核实交节时刻并对照两侧候选盘。'
+  const hour = '距时辰边界约五分钟以内；时刻来源不精确时须对照两侧候选盘。'
+  assert.deepEqual(calendarBoundaryNotes({ input_notes: [solar, 123, null, hour, solar, '城市未匹配'] }), [solar, hour])
+  assert.deepEqual(calendarBoundaryNotes(undefined), [])
+  assert.deepEqual(calendarBoundaryNotes({ input_notes: solar }), [])
 })

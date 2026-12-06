@@ -68,6 +68,32 @@ class BrowserEngineTest(unittest.TestCase):
         far = self.results["2024-02-04 17:00"]["header"]
         self.assertFalse(any(note.startswith("接近立春交节") for note in far["input_notes"]))
 
+    def test_advanced_modes_retain_boundary_caution(self):
+        stamp = "2024-02-04 16:26"
+        results = browser_results([
+            {"mode": "lifetime", "birth": stamp},
+            {"mode": "compare", "time": stamp, "sourcePalace": 4, "targetPalaces": [1, 6]},
+            {"mode": "review", "time": stamp, "transcription": {"盘头": {}, "九宫": {}}},
+        ])
+        expected = self.results[stamp]["header"]["input_notes"]
+        for result in results:
+            with self.subTest(mode=result["mode"]):
+                self.assertEqual(result["header"]["input_notes"], expected)
+                self.assertTrue(any(note.startswith("接近立春交节") for note in expected))
+
+    def test_december_boundary_warns_for_estimated_switch(self):
+        stamps = ["2026-12-07 10:30", "2026-12-07 10:51", "2026-12-07 11:10"]
+        before, near, after = [
+            result["header"] for result in browser_results([
+                {"mode": "chart", "time": stamp} for stamp in stamps
+            ])
+        ]
+        self.assertEqual((before["term"], before["bazi"]["month"], before["ju_name"]),
+                         ("小雪", "己亥", "阴遁八局"))
+        self.assertEqual((after["term"], after["bazi"]["month"], after["ju_name"]),
+                         ("大雪", "庚子", "阴遁七局"))
+        self.assertTrue(any(note.startswith("接近大雪交节") for note in near["input_notes"]))
+
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (
             ("2026-06-16 12:00", ("芒种", "阳遁九局", ["天冲", "震3"], ["伤门", "震3"])),
