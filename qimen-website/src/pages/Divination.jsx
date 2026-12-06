@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import AdvancedShijia from '../components/AdvancedShijia'
 import { runQimen } from '../lib/browserEngine'
+import { appendCasebookRecord } from '../lib/casebookStorage'
 import { Link, useSearchParams } from 'react-router-dom'
 import { calculate, fromLunarDate, JIU_GONG } from '../lib/qimen'
 import JiuGongGrid from '../components/JiuGongGrid'
@@ -1394,45 +1395,49 @@ export default function Divination() {
   const [loading,setLoading] = useState(false)
   const [selected,setSelected] = useState(null)
   const [extra,setExtra] = useState('cases')
-  const [legacyRecords] = useState(loadReviewRecords)
+  const [legacyRecords, setLegacyRecords] = useState(loadReviewRecords)
   const [saved,setSaved] = useState(false)
   const gridRef=useRef(null)
   const request=useRef(0)
+  const previousRequest=useRef(null)
   const initialQuestion=(params.get('question') || '').slice(0,120)
   const calculate=useCallback(async (date,options={}) => {
     const seq=++request.current
+    previousRequest.current=null
     const question=(options.question || '').trim(); const outcome=(options.outcome || '').trim()
     const category=categoryMap[options.purpose]
-    if (options.manual && !question) { setLoading(false); setResult(null); setError('手工四柱起局请填写具体问题、可观察结果与局式。'); return }
-    if (question && (!category || !outcome)) { setLoading(false); setResult(null); setError(!category ? '请选择具体的分析目的，才能进行预测。' : '请填写可观察结果，以明确预测和复盘口径。'); return }
+    if (options.manual && !question) { setLoading(false); setResult(null); setError({message:'手工四柱起局请填写具体问题、可观察结果与局式。',retryable:false}); return }
+    if (question && (!category || !outcome)) { setLoading(false); setResult(null); setError({message:!category ? '请选择具体的分析目的，才能进行预测。' : '请填写可观察结果，以明确预测和复盘口径。',retryable:false}); return }
+    previousRequest.current={date,options}
     setLoading(true);setError('');setSelected(null);setSaved(false)
     const payload={ ...options,mode: question ? (options.manual ? 'manual' : 'event'):'chart', category,question,outcome,time:stamp(date),longitude:options.trueSolar && options.longitude !== '' ? Number(options.longitude) : null }
     try {
       const data=await runQimen(payload)
       if(seq===request.current) setResult({...data,question,outcome,time:payload.time,category})
-    } catch(e) {if(seq===request.current){setResult(null);setError(e.message || '无法连接排盘服务。')}} finally {if(seq===request.current)setLoading(false)}
+    } catch(e) {if(seq===request.current){setResult(null);setError({message:e.message || '浏览器内排盘失败。',retryable:true})}} finally {if(seq===request.current)setLoading(false)}
   },[])
   useEffect(()=>{ calculate(beijingClock()) },[calculate])
   const copy=async()=>{try{await navigator.clipboard.writeText([result.header.ganzhi,result.header.ju_name,result.timeConvention,result.question,result.report].filter(Boolean).join('\n'));alert('已复制盘面与分析')}catch{alert('复制失败，请检查浏览器权限。')}}
   const image=async()=>{try{const {toPng}=await import('html-to-image');const url=await toPng(gridRef.current,{pixelRatio:2,cacheBust:true});const a=document.createElement('a');a.href=url;a.download='qimen-chart.png';a.click()}catch{alert('保存图片失败，请重试。')}}
-  const save=()=>{try{const key='shijia-v26-casebook';const records=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(records))throw Error();records.unshift({id:crypto.randomUUID(),kind:'事前判断',source:'在线排盘',chart:`${result.time} ${result.header.ganzhi} ${result.header.ju_name}`,question:result.question,prediction:result.report,observation:result.outcome,window:result.scope?.观察期限 || '未提供',invalid:'待补充',createdAt:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(records));setSaved(true)}catch{alert('保存失败，请检查浏览器存储空间。')}}
+  const save=()=>{try{appendCasebookRecord({id:crypto.randomUUID(),kind:'事前判断',source:'在线排盘',chart:`${result.time} ${result.header.ganzhi} ${result.header.ju_name}`,question:result.question,prediction:result.report,observation:result.outcome,window:result.scope?.观察期限 || '未提供',invalid:'待补充',createdAt:new Date().toISOString()});setSaved(true)}catch{alert('保存失败，请检查浏览器存储空间。')}}
+  const retry=()=>{const previous=previousRequest.current;if(previous)calculate(previous.date,previous.options)}
   const boundaryNotes = (result?.header?.input_notes ?? []).filter(
     note => typeof note === 'string' && (note.startsWith('接近') || note.startsWith('距时辰边界')),
   )
   return <div className="min-h-[80vh] px-4 py-8 md:py-12 animate-fadeIn"><h1 className="text-center text-3xl font-bold tracking-wider text-[var(--qm-primary)] md:text-5xl" style={{fontFamily:FONT_SONG}}>在线排盘</h1><p className="mx-auto mb-10 mt-3 max-w-xl text-center text-[var(--qm-ink-soft)]">时家阳盘 · 拆补法。盘面与预测使用同一套规则；时间按北京时间输入。</p>
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-12"><div className="order-2 lg:order-1 lg:col-span-4"><div className={`${panel} sticky top-20`}><h2 className="mb-5 text-lg font-bold text-[var(--qm-primary)]">排盘参数</h2><TimeSelector onSubmit={calculate} loading={loading} initialQuestion={initialQuestion}/><p className="mt-4 text-xs leading-5 text-[var(--qm-ink-soft)]">排盘在当前浏览器内计算。首次使用需要加载计算组件；仅支持时家阳盘拆补，未填写问题时只显示盘面。</p></div></div>
-    <div className="order-1 space-y-5 lg:order-2 lg:col-span-8">{error && <div role="alert" className={`${panel} text-sm text-red-700`}>{error}</div>}{loading && <p className={panel}>正在排盘…</p>}
-    {result && !loading && <><div className={panel}><h2 className="font-bold text-[var(--qm-primary)]">盘面信息</h2><p className="mt-2 text-sm leading-7">{result.header.ganzhi}　{result.header.ju_name}　{result.header.term || ''}<br/>旬首 {result.header.旬首}　旬空 {result.header.旬空地支}<br/>值符 {result.header.值符.join(' · ')}　值使 {result.header.值使.join(' · ')}<br/>{result.timeConvention}</p>
+    <div className="order-1 space-y-5 lg:order-2 lg:col-span-8">{error && <div className={panel}><p role="alert" className="text-sm text-red-700">{error.message}</p>{error.retryable && <button type="button" onClick={retry} className="mt-3 border border-[var(--qm-border)] px-4 py-2 text-sm">重试上一次排盘</button>}</div>}{loading && <p className={panel}>正在排盘…</p>}
+    {result && !loading && <><div className={panel}><h2 className="font-bold text-[var(--qm-primary)]">盘面信息</h2><p className="mt-2 text-sm leading-7">{result.header.ganzhi}　{result.header.ju_name}　{result.header.term || ''}<br/>{result.header.体系 || '时家阳盘转盘拆补'}<br/>旬首 {result.header.旬首}　旬空 {result.header.旬空地支}<br/>值符 {result.header.值符.join(' · ')}　值使 {result.header.值使.join(' · ')}<br/>{result.timeConvention}</p>
       {boundaryNotes.length > 0 && <ul aria-label="排盘边界提醒" className="mt-3 list-disc space-y-1 border-l-2 border-[var(--qm-secondary)] pl-6 text-sm leading-6 text-[var(--qm-ink-soft)]">
         {boundaryNotes.map(note => <li key={note}>{note}</li>)}
       </ul>}
       <p className="mt-3 border-t border-[var(--qm-border-soft)] pt-3 text-sm">本盘所问：{result.question || '未填写，当前仅展示盘面。'}</p></div>
     <div ref={gridRef} className={panel}><JiuGongGrid limitedMarkers result={asGrid(result.cells)} onPalaceClick={k=>setSelected(result.cells.find(c=>String(c.palace)===k))}/>{selected && <div className="mt-4 border-t border-[var(--qm-border-soft)] pt-3 text-sm leading-7"><strong>{GONG_NAMES[String(selected.palace)] || `${selected.palace}宫`}</strong>　{selected.god || '—'} · {selected.star || '—'} · {selected.gate || '—'}<br/>天盘 {selected.heaven.join('、') || '—'}　地盘 {selected.earth.join('、') || '—'}　{selected.void ? '空亡 ' : ''}{selected.horse ? '驿马' : ''}<p className="text-xs text-[var(--qm-ink-soft)]">具体吉凶需结合用神、旺衰与其他宫位，不能单凭一宫下结论。</p></div>}</div>
-    <div className="flex flex-wrap gap-2"><button onClick={copy} className="border border-[var(--qm-border)] px-4 py-2 text-sm">复制结果</button><button onClick={image} className="border border-[var(--qm-border)] px-4 py-2 text-sm">保存盘面图片</button>{result.report && <button onClick={save} disabled={saved} className="border border-[var(--qm-primary)] px-4 py-2 text-sm text-[var(--qm-primary)]">{saved?'已保存本盘':'保存本盘复盘'}</button>}</div>
+    <div className="flex flex-wrap gap-2"><button onClick={copy} className="border border-[var(--qm-border)] px-4 py-2 text-sm">复制结果</button><button onClick={image} className="border border-[var(--qm-border)] px-4 py-2 text-sm">保存盘面图片</button>{result.report && <button onClick={save} disabled={saved} className="border border-[var(--qm-primary)] px-4 py-2 text-sm text-[var(--qm-primary)]">{saved?'已保存本盘':'保存本盘复盘'}</button>}{result.report && <p className="w-full text-xs text-[var(--qm-ink-soft)]">仅保存在当前浏览器，不上传、不跨设备同步。换设备前请在案例复盘里导出。</p>}</div>
     {result.report ? <div className={panel}><h2 className="text-lg font-bold text-[var(--qm-primary)]">预测与分析依据</h2><p className="mt-2 text-sm leading-6 text-[var(--qm-ink-soft)]">以下是规则给出的盘面线索与倾向，分数及信心属于内部信号，不代表经过验证的预测概率；应结合反证和现实反馈复核。</p>{result.timingNote && <p className="mt-2 text-sm">{result.timingNote}</p>}<div className="mt-4 border border-[var(--qm-border-soft)] p-3 text-sm leading-7"><b>本问与取用神</b><p>{result.scope?.问项} · 主用神 {result.scope?.主用神}</p><p>{result.scope?.取用依据}</p><p>观察：{result.outcome}；期限：{result.scope?.观察期限}</p></div><pre className="mt-4 whitespace-pre-wrap break-words font-sans text-sm leading-7">{result.report.replace(/信心高/g, '信号较集中').replace(/信心中/g, '信号有分歧').replace(/信心低/g, '信号不足').replace(/由 LLM 复核/g, '需进一步复核')}</pre><p className="mt-5 border-t border-[var(--qm-border-soft)] pt-4 text-xs leading-6">以上内容属于传统文化与时空决策模型的分析参考，不构成绝对预测；涉及健康、法律、投资和重大人生决定时，请结合现实信息与专业意见。</p></div> : <div className={`${panel} text-sm leading-7`}>补充具体问题、分析目的和可观察结果后，可查看预测依据与复盘线索。</div>}
     {result.cases && <details className={panel}><summary className="cursor-pointer font-bold">同类书例参照</summary><p className="mt-2 text-xs">仅供方法参考，不能套用结局。</p>{result.cases.书例?.map(item=><div className="mt-3 text-sm" key={item.编号}><b>{item.标题}</b><p>{item.断法要点}</p></div>)}</details>}
     </>}
     <details className={panel}><summary className="cursor-pointer font-bold text-[var(--qm-primary)]">深入分析与案例复盘</summary><div className="mt-4 flex flex-wrap gap-2">{[['cases','案例复盘'],['lifetime','终身局'],['review','截图核盘'],['compare','转宫比较']].map(([id,label])=><button key={id} type="button" onClick={()=>setExtra(id)} className={`border border-[var(--qm-border)] px-3 py-2 text-sm ${extra===id?'bg-[var(--qm-primary)] text-[var(--qm-surface)]':''}`}>{label}</button>)}</div><AdvancedShijia key={extra} mode={extra} initialTime={(result?.time || stamp(beijingClock())).replace(' ','T')}/></details>
-    {legacyRecords.length>0 && <details className={panel}><summary className="cursor-pointer font-bold">原有复盘记录（{legacyRecords.length}）</summary><p className="mt-2 text-xs">历史记录保留原计算口径，不与新规则的结果混算。</p>{legacyRecords.map((item,i)=><div key={item.id || i} className="mt-3 border-t border-[var(--qm-border-soft)] pt-2 text-sm">{item.question || '未填写问题'} · {item.date || item.createdAt || ''}</div>)}<button onClick={()=>downloadReviewCsv(legacyRecords,getReviewStats(legacyRecords))} className="mt-3 border border-[var(--qm-border)] px-3 py-2 text-sm">导出原有记录</button></details>}
+    {legacyRecords.length>0 && <details className={panel}><summary className="cursor-pointer font-bold">原有复盘记录（{legacyRecords.length}）</summary><p className="mt-2 text-xs">历史记录保留原计算口径，不与新规则的结果混算。</p>{legacyRecords.map((item,i)=><div key={item.id || i} className="mt-3 border-t border-[var(--qm-border-soft)] pt-2 text-sm">{item.question || '未填写问题'} · {item.date || item.createdAt || ''}</div>)}<button onClick={()=>downloadReviewCsv(legacyRecords,getReviewStats(legacyRecords))} className="mt-3 border border-[var(--qm-border)] px-3 py-2 text-sm">导出原有记录</button><button type="button" onClick={()=>{if (!window.confirm('确定清空旧版复盘？新版复盘不会受影响。')) return; try {localStorage.removeItem(REVIEW_STORAGE_KEY);setLegacyRecords([])} catch {alert('清空失败，请检查浏览器存储权限。')}}} className="mt-2 ml-2 border border-[var(--qm-border)] px-3 py-2 text-sm">清空旧版复盘</button></details>}
     </div></div></div>
 }

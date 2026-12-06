@@ -20,17 +20,23 @@ async function start() {
 }
 let queue = Promise.resolve()
 self.onmessage = ({ data }) => {
+  const { id } = data
   queue = queue.then(async () => {
+    let py
     try {
       if (!ready) ready = start().catch(error => { ready = undefined; throw error })
-      const py = await ready
+      py = await ready
+    } catch {
+      self.postMessage({ id, restart: true, error: '计算组件没能加载。请检查网络是否能访问 jsDelivr，恢复后再重试。' })
+      return
+    }
+    try {
       py.globals.set('_qimen_input', JSON.stringify(data.input))
       const result = JSON.parse(await py.runPythonAsync('json.dumps(run_analysis(json.loads(_qimen_input)),ensure_ascii=False)'))
-      self.postMessage({ id: data.id, result })
+      self.postMessage({ id, result })
     } catch (error) {
-      const msg = error?.message || '计算失败，请检查输入后重试。'
-      const detail = msg.match(/ValueError: ([^\n]+)/)?.[1] || msg
-      self.postMessage({ id: data.id, error: detail.length > 300 ? '计算组件加载失败，请刷新后重试。' : detail })
+      const detail = (error?.message || '').match(/ValueError: ([^\n]+)/)?.[1]
+      self.postMessage({ id, error: detail && detail.length <= 200 ? detail : '计算失败，请检查输入后重试。' })
     }
   })
 }

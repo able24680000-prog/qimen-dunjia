@@ -15,6 +15,7 @@ const BOUNDARIES = [
 ]
 
 const STORAGE = [
+  ['shijia-v26-casebook', '保存新版复盘与反馈。到排盘页的案例复盘可导出 JSON 或清空。'],
   ['qimen-review-records-v1', '保存本地复盘样本，包括问题、起局时间、置信度、验证窗口和实际反馈。'],
   ['qimen-skin', '保存用户选择的页面皮肤。'],
 ]
@@ -62,7 +63,7 @@ export default function About() {
         <section className="mt-8 border border-[var(--qm-border)] bg-[var(--qm-surface)] p-6">
           <h2 className="text-2xl font-semibold text-[var(--qm-primary)]">隐私与本地存储</h2>
           <p className="mt-3 max-w-[76ch] text-sm leading-7 text-[#554a3f]">
-            当前版本没有登录系统，复盘样本和皮肤偏好默认保存在本机浏览器。清空浏览器数据或在排盘页点击“清空样本”后，本地记录会被删除。若未来接入云端同步，需要另行更新隐私说明。
+            排盘问题发给当前页面内的计算组件，不提交给分析服务器。首次启动需要联网下载运行文件。新版和旧版复盘均只保存在当前浏览器、当前站点，不会跨设备同步；清理站点数据会删除记录。换设备或清理之前，请先在排盘页导出。
           </p>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             {STORAGE.map(([key, desc]) => (
