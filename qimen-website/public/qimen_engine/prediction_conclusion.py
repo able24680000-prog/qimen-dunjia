@@ -32,6 +32,53 @@ _CATEGORY_ACTION = {
     '择吉': '先比较现实安排和约束，别用盘面替代施工、交通或安全条件。',
 }
 
+_WEATHER_RISK = re.compile(r'预警|极端天气|台风|暴雨|雷暴|洪水|洪涝|山洪|冰雹|航班能|开船|航行安全')
+_RAIN_STOP = re.compile(r'雨.{0,6}(?:停|转晴)|放晴|雨止')
+_WIND = re.compile(r'刮风|大风|风力|起风')
+
+def weather_conclusion(analysis, scope, question, boundary, manual):
+    """晴雨多象比看。结果是术数取象，绝非当地天气实况。"""
+    action = '实际出行或户外安排，以所在地气象部门的预报为准。'
+    window = (scope.get('观察期限') or '').strip()
+    window_text = f'盘面按「{window}」理解，不推具体几点。' if window and window != '未提供' else '不推具体时点。'
+    if boundary or manual:
+        return {'title':'晴雨先待核','conclusion':'起局条件还需核对，先不把这一盘定成晴或雨。',
+                'action':action,'window':'先核盘，不定时点。','certainty':'起局条件待核'}
+    shen = (analysis.get('locate') or {}).get('shen') or {}
+    review = analysis.get('review') or {}
+    def strength(star):
+        palace = review.get(shen.get(star), {})
+        grade = palace.get('星月令', {}).get(star)
+        if grade not in ('旺','相','休','囚','废','死'):
+            return None
+        weight = 2 if grade == '旺' else 1 if grade == '相' else 0
+        return max(0, weight - 1) if palace.get('落空') else weight
+    sun, rain, cloud = map(strength, ('天英','天蓬','天柱'))
+    stop = scope.get('问项') == '雨停转晴' or bool(_RAIN_STOP.search(question))
+    wind = scope.get('问项') == '风雨判断' or bool(_WIND.search(question))
+    if stop:
+        if sun is not None and rain is not None and sun >= 1 and rain == 0:
+            title, conclusion = '偏向转晴', '盘面更偏雨势减弱，有转晴倾向，但不定停雨时刻。'
+        elif rain is not None and rain >= 1 and sun == 0:
+            title, conclusion = '雨势未见明显转弱', '盘面有雨意，暂不判断很快停雨。'
+        else:
+            title, conclusion = '停雨时点不明', '这一盘没给出足够一致的转晴线索。'
+    elif wind:
+        strength_wind = strength('天辅')
+        title, conclusion = ('盘面风象较明显', '取象上偏有风，但不据此判断风速、风级或持续时长。') if strength_wind and strength_wind > 0 else ('风势未能判清', '盘面未给出足够一致的风象，不能据此定风力。')
+    elif sun is None or rain is None:
+        title, conclusion = '晴雨暂不明', '能相互核对的晴雨线索不足，这一盘不硬断。'
+    elif sun >= 1 and sun > rain and (cloud or 0) < 2:
+        title, conclusion = '盘面偏晴', '晴象强于雨象，按这盘偏向晴或有放晴间隙，不断全天无雨。'
+    elif rain >= 1 and rain > sun:
+        title, conclusion = '盘面偏阴，带雨意', '雨象强于晴象，这盘偏向阴天或有雨。不据此判断雨量或下雨时点。'
+    elif sun == rain == 0 and cloud and cloud > 0:
+        title, conclusion = '偏阴，雨意不明', '阴象较明显，但降雨线索不足，不能据此定有雨。'
+    else:
+        title, conclusion = '晴雨暂不明', '晴雨信号没有拉开，暂不判一边。'
+    return {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':'奇门天气取象，非气象预报'}
+
+
 def render_conclusion(package, category, question, *, manual=False):
     analysis = package.get('分析') or {}
     scope = analysis.get('scope') or package.get('问项资料') or {}
@@ -62,15 +109,18 @@ def render_conclusion(package, category, question, *, manual=False):
     window = supplied_window if supplied_window != '未提供' else ''
     window_text = f'以「{window}」为观察范围，不把它当成应验日期。' if window else '时点待核，不给具体日期。'
     certainty = '当前信号有分歧'
-    restricted = category in ('健康','官司','天气','风水阴宅') or topic == '人员走失' or bool(_UNSAFE.search(question))
+    weather_risk = category == '天气' and bool(_WEATHER_RISK.search(question))
+    restricted = category in ('健康','官司','风水阴宅') or weather_risk or topic == '人员走失' or bool(_UNSAFE.search(question))
+    if category == '天气' and not restricted:
+        return weather_conclusion(analysis, scope, question, boundary, manual)
     if restricted:
-        title = '这类问题不做结果保证'
+        title = '暴雨等极端天气请看官方预警' if weather_risk else '这类问题不做结果保证'
         conclusion, action = ({
             '健康': ('不根据盘面判断病情、诊断或康复。','以就医检查和专业医嘱为准。'),
             '官司': ('不根据盘面判断胜败或司法结果。','以案件材料、法定期限和专业法律意见为准。'),
-            '天气': ('不根据盘面判断实况或预警。','出行或户外安排请看气象部门的最新预报。'),
+            '天气': ('预警、极端天气和出行安全不能用盘面判断。','请查看所在地气象台的最新预警与官方出行信息。'),
         }.get(category) or ('不能用盘面替代现实证据或专业判断。','涉及财务、人身安全或重大决定，请以可靠事实和专业意见为准。'))
-        certainty, window_text = '仅供传统文化学习', ''
+        certainty, window_text = '不作专业判断', ''
     elif boundary or manual:
         title, certainty = '先核对起局时间，再下判断', '取盘条件待核'
         conclusion = '当前时间靠近换界。先比对临界两侧的盘，再谈成败或应期。' if boundary else '手工四柱与局式请先向原始盘面核对。核对前不给明确成败。'
