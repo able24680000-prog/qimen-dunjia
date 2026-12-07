@@ -1,17 +1,93 @@
-# 奇门遁甲 · 排盘、学习与复盘
+# 奇门遁甲 · 在线排盘、白话直断与复盘研习站
 
-这是一个时家奇门学习站：按北京时间起局、查看九宫与分析依据，再把判断与反馈分开保存，留给以后复盘。排盘结果属于传统文化学习参考，不替代现实决策。
+[![CI Verify](https://github.com/able24680000-prog/qimen-dunjia/actions/workflows/qimen-ci.yml/badge.svg)](https://github.com/able24680000-prog/qimen-dunjia/actions/workflows/qimen-ci.yml)
 
-## 从哪里开始
+基于 **React 19 + Vite 8 + Tailwind CSS 4 + 浏览器端 Pyodide（时家奇门 v2.6 引擎）** 构建的时家奇门遁甲在线排盘与研习应用。输入时间即可在九宫排盘下方直接输出**白话预测结论、1/2/3/4 分条分析依据与行动建议**，支持双人年命换算重断、多轮盘面追问与浏览器本地复盘记录。
 
-- **正式网页：** [`qimen-website/`](qimen-website/)。排盘页路径为 `/#/divination`。
-- **使用与维护：** [开发指引](qimen-website/README.md) · [排盘引擎与部署说明](qimen-website/SHIJIA_INTEGRATION.md) · [历史排盘对照样本](奇门遁甲排盘验证基准.md)。
-- **原型与设计稿：** [`qimen-web-project/`](qimen-web-project/) 与根目录的首页预览是设计探索，不是正式站入口；`qimen-local.html` 为历史独立页面。
+> **理性边界说明**：本项目属于传统文化、历法演算法与时空符号模型的学习研究工具，不构成医疗诊断、法律意见、投资建议或绝对预测。
 
-## 代码与资料的使用范围
+---
 
-本仓库可公开查看，目前未附统一许可证。自有代码的许可尚待作者明确；不要把公开可见视为已获复制、修改或再发布授权。第三方源码（包括 `taobi-src/`）、案例库、图片及其他资料各自遵循原授权，不能随自有代码一并授权。再分发前请分别核对来源和许可。
+## 核心特性
 
-## 维护入口
+- **输入时间即出结论**：保留九宫格排盘与单宫九步专业拆解，排盘下方直接生成结构化白话结论、分条依据与行动建议；支持纯时间起局及婚姻、事业、财运、健康、学业等专项推演。
+- **双年命换算与一键重断**：输入本人与对方公历出生年份（如 `1997`、`1964`）自动换算六十甲子年命（含甲遁六仪），随时切换年命实时重算。
+- **零后端本地计算 + 预留 AI 追问**：默认通过 Web Worker + Pyodide（含多 CDN 容错）在用户浏览器内完成全部排盘与推理，提问记录仅存本地；同时预留兼容 OpenAI / DeepSeek / 通义千问 协议的可选追问接口。
+- **双主题视觉与知识回链**：提供「宣纸」「玄青」两套主题，九宫格内的十干克应、四害、主客与应期线索可直接跳回站内十课讲义与断语数据表。
 
-[现行架构与首页选型](docs/architecture.md) · [资料与授权登记](docs/source-register.md)。
+---
+
+## 快速开始
+
+环境要求：**Node.js >= 22**、**Python >= 3.12**。
+
+```bash
+# 1. 进入主应用目录并安装依赖
+cd qimen-website
+npm install
+
+# 2. （可选）如需启用外部大模型自由追问，复制环境变量模板
+cp .env.example .env.local
+
+# 3. 启动本地开发服务（会自动同步 Python 引擎到 public/）
+npm run dev
+```
+
+启动后访问 `http://localhost:5173/#/divination` 进入在线排盘页。
+
+---
+
+## 常用校验命令
+
+```bash
+cd qimen-website
+npm run verify:engine          # 校验 Python 引擎与 public/ 同步一致性
+npm run verify:lint            # ESLint 基线校验
+npm run verify:qimen           # 排盘基准校验
+npm run verify:knowledge       # 知识库十课与断语表完整性校验
+npm run verify:browser-modules # 浏览器端工具模块单测
+npm run build                  # 生产构建
+python3 -B -m unittest discover -s tests  # Web 引擎与白话断语 API 测试
+python3 -B qimen_engine/selftest.py       # 173 项核心排盘标尺回归自检
+```
+
+---
+
+## 仓库结构
+
+```text
+qimen-dunjia/
+├── qimen-website/             # 正式 Web 应用（React + Vite + Pyodide + Python 引擎）
+│   ├── src/
+│   │   ├── pages/             # 首页、排盘页（Divination）、知识库、案例库、关于页
+│   │   ├── components/
+│   │   │   ├── divination/    # 排盘表单、宫位拆解、白话结论报告与追问模块
+│   │   │   └── ...            # 九宫格、ErrorBoundary、导航与操作栏
+│   │   └── lib/               # Pyodide Worker、本地追问与 AI 接口封装、历法工具
+│   ├── qimen_engine/          # 时家奇门 v2.6 核心引擎与白话直断引擎（单一真源）
+│   ├── api/qimen.py           # Serverless / Web 统一适配层
+│   ├── scripts/               # 引擎同步、排盘与知识库自动化校验脚本
+│   └── tests/                 # Python 单测与前端模块测试
+├── docs/                      # 架构决策、资料来源登记与研发记录
+├── archive/                   # 历史设计稿、早期原型与探索截图归档
+├── taobi-src/                 # 第三方历史算法参考源码（见 THIRD_PARTY_NOTICES.md）
+├── 奇门遁甲排盘验证基准.md     # 历史排盘对照样本
+├── CONTRIBUTING.md            # 贡献指南
+└── THIRD_PARTY_NOTICES.md     # 第三方代码与资料授权说明
+```
+
+---
+
+## 架构与文档
+
+- [应用开发指引](qimen-website/README.md)
+- [排盘引擎与部署说明](qimen-website/SHIJIA_INTEGRATION.md)
+- [现行架构与首页选型](docs/architecture.md)
+- [资料与授权登记](docs/source-register.md)
+- [贡献指南](CONTRIBUTING.md)
+
+---
+
+## 代码与资料使用范围
+
+本仓库当前可公开查看，**自有代码的开源许可证尚待作者正式选定并补充 `LICENSE` 文件**；在此之前请勿将公开可见视为已获再分发授权。第三方源码（包括 `taobi-src/`）、案例库、图片及其他外部资料各自遵循其原授权，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
