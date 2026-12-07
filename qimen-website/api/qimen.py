@@ -132,7 +132,7 @@ def run_analysis(data):
     asker, subject = _text(data,'asker',maximum=30), _text(data,'subject',maximum=30)
     roles = {'问者':asker, '所测人':subject} if asker and subject else None
     kwargs = dict(**opts, urgency=urgency, first_mover=mover, horizon=horizon or None, gender=gender, year_life=year_life,
-                  topic=topic, primary=primary, stage=stage, roles=roles, case_refs=not public_verdict)
+                  topic=topic, primary=primary, stage=stage, roles=roles, case_refs=True)
     if mode == 'manual':
         ganzhi = _text(data,'manualGanzhi',True,maximum=40)
         ju = opts.get('ju')
