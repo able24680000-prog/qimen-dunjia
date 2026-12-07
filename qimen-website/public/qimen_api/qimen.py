@@ -9,6 +9,7 @@ from analyze import CATEGORY_SHEN, format_package, analyze
 from pan_engine import pan
 from event_scope import resolve_scope, infer_event_category
 from chart_review import compare_chart, snapshot
+from prediction_conclusion import question_window, render_conclusion
 from original_cases import retrieve, safe_title, safe_point, safe_note
 
 MAX_BYTES = 32768
@@ -119,6 +120,9 @@ def run_analysis(data):
     if not isinstance(category,str) or category not in CATEGORY_SHEN or category=='终身局': raise ValueError('请选择支持的事件类别。')
     horizon, urgency, mover = _text(data,'horizon',maximum=80), data.get('urgency','待核'), data.get('firstMover','待核')
     if urgency not in ('急','缓','待核') or mover not in ('本人','对方','双方未动','同动','待核'): raise ValueError('急缓或行动顺序无效。')
+    public_verdict = data.get('presentation') == 'conclusion'
+    if public_verdict and not horizon:
+        horizon = question_window(question)
     gender = data.get('gender') or None
     if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
     year_life = _text(data,'yearLife',maximum=2) or None
@@ -128,7 +132,7 @@ def run_analysis(data):
     asker, subject = _text(data,'asker',maximum=30), _text(data,'subject',maximum=30)
     roles = {'问者':asker, '所测人':subject} if asker and subject else None
     kwargs = dict(**opts, urgency=urgency, first_mover=mover, horizon=horizon or None, gender=gender, year_life=year_life,
-                  topic=topic, primary=primary, stage=stage, roles=roles, case_refs=True)
+                  topic=topic, primary=primary, stage=stage, roles=roles, case_refs=not public_verdict)
     if mode == 'manual':
         ganzhi = _text(data,'manualGanzhi',True,maximum=40)
         ju = opts.get('ju')
@@ -149,6 +153,11 @@ def run_analysis(data):
         chart, _ = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成有效盘面。')
         time_note = _time_note(opts)
+    if public_verdict:
+        verdict = render_conclusion(package, category, question, manual=mode == 'manual')
+        return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note,'header':package['盘头'],
+                'category':category,'categoryInferred':auto_category,'cells':_cells(chart),
+                'scope':{'观察期限':package['问项资料'].get('观察期限','未提供')},'verdict':verdict}
     return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note, 'header':package['盘头'],
             'category':category,'categoryInferred':auto_category,'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
             'cases':package.get('书例参照'),'report':format_package(package['分析'])}

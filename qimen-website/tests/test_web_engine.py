@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 ENGINE_FILES = (
     "analyze.py", "pan_engine.py", "calendar_util.py", "workflow.py",
-    "event_scope.py", "chart_review.py", "original_cases.py", "shenqi_cases.sqlite",
+    "event_scope.py", "chart_review.py", "original_cases.py", "prediction_conclusion.py", "shenqi_cases.sqlite",
 )
 
 
@@ -116,6 +116,36 @@ class BrowserEngineTest(unittest.TestCase):
                 with self.assertRaises(subprocess.CalledProcessError) as error:
                     browser_results([{"mode": "event", "time": "2024-02-04 16:26", "question": question}])
                 self.assertIn("暂时无法确定问的哪一类", error.exception.stderr)
+
+    def test_public_conclusion_changes_with_its_chart_and_hides_raw_analysis(self):
+        base = {"mode": "event", "question": "这笔尾款本月能到账吗？", "presentation": "conclusion"}
+        edge, mixed, slow = browser_results([
+            {**base, "time": "2026-12-07 11:01"},
+            {**base, "time": "2026-12-10 12:30"},
+            {**base, "time": "2026-12-11 12:30"},
+        ])
+        self.assertIn("核对起局", edge["verdict"]["title"])
+        self.assertIn("暂不能定", mixed["verdict"]["title"])
+        self.assertIn("有阻力", slow["verdict"]["title"])
+        self.assertIn("以实际到账为准", slow["verdict"]["action"])
+        self.assertIn("本月", slow["verdict"]["window"])
+        for result in (edge, mixed, slow):
+            self.assertFalse({"report", "cases", "timingNote"} & result.keys())
+            self.assertEqual(set(result["scope"]), {"观察期限"})
+
+    def test_public_conclusion_does_not_make_medical_or_money_decisions(self):
+        base = {"mode": "event", "time": "2026-12-11 12:30", "presentation": "conclusion"}
+        health, trading, unclear = browser_results([
+            {**base, "question": "病情会不会好转？"},
+            {**base, "question": "明天股票能不能买入？", "category": "求财"},
+            {**base, "question": "昨天或明天面试能录用吗？", "category": "事业官运",
+             "asker": "A", "subject": "B"},
+        ])
+        self.assertIn("不根据盘面判断病情", health["verdict"]["conclusion"])
+        self.assertEqual(trading["verdict"]["window"], "")
+        self.assertIn("专业判断", trading["verdict"]["conclusion"])
+        self.assertIn("代问", unclear["verdict"]["conclusion"])
+        self.assertEqual(unclear["verdict"]["window"], "此时不定应期。")
 
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (
