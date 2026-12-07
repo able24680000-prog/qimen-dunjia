@@ -1,0 +1,142 @@
+[
+  {
+    "file": "src/components/AdvancedShijia.jsx",
+    "rule": "no-irregular-whitespace",
+    "severity": 2,
+    "message": "Irregular whitespace not allowed.",
+    "count": 1
+  },
+  {
+    "file": "src/components/AdvancedShijia.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'record' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-irregular-whitespace",
+    "severity": 2,
+    "message": "Irregular whitespace not allowed.",
+    "count": 7
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'ChartActions' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'CurrentDecisionCard' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'MultiGongPanel' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'PalaceDetail' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'QuestionCalibrationCard' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'QuestionGate' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'YongShenTemplateCard' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'buildReviewRecord' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'downloadKnowledgeUpdateJson' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'getInitialResult' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "no-unused-vars",
+    "severity": 2,
+    "message": "'saveReviewRecords' is defined but never used.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "react-hooks/exhaustive-deps",
+    "severity": 1,
+    "message": "React Hook useCallback has unnecessary dependencies: 'exactTime' and 'ziHour'. Either exclude them or remove the dependency array.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "react-hooks/exhaustive-deps",
+    "severity": 1,
+    "message": "React Hook useCallback has unnecessary dependencies: 'shiChenIndex' and 'ziHour'. Either exclude them or remove the dependency array.",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Divination.jsx",
+    "rule": "react-hooks/set-state-in-effect",
+    "severity": 2,
+    "message": "Error: Calling setState synchronously within an effect can trigger cascading renders",
+    "count": 1
+  },
+  {
+    "file": "src/pages/Knowledge.jsx",
+    "rule": "react-hooks/set-state-in-effect",
+    "severity": 2,
+    "message": "Error: Calling setState synchronously within an effect can trigger cascading renders",
+    "count": 1
+  },
+  {
+    "file": "src/pages/ShijiaAnalysis.jsx",
+    "rule": "no-irregular-whitespace",
+    "severity": 2,
+    "message": "Irregular whitespace not allowed.",
+    "count": 2
+  },
+  {
+    "file": "src/pages/home-v2/HomeV2.jsx",
+    "rule": "react-hooks/exhaustive-deps",
+    "severity": 1,
+    "message": "React Hook useEffect has missing dependencies: 'drawInstrument' and 'playIntro'. Either include them or remove the dependency array.",
+    "count": 1
+  }
+]

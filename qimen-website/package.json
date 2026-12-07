@@ -9,8 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "verify:qimen": "node scripts/verify-qimen.mjs",
+    "verify:web-engine": "python3 -B -m unittest discover -s tests -p test_web_engine.py",
     "verify:knowledge": "node scripts/verify-knowledge.mjs",
-    "knowledge:update": "node scripts/update-judgement-table.mjs"
+    "knowledge:update": "node scripts/update-judgement-table.mjs",
+    "verify:lint": "node scripts/verify-lint.mjs",
+    "verify:browser-modules": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",
@@ -33,4 +36,3 @@
     "vite": "^8.0.12"
   }
 }
-

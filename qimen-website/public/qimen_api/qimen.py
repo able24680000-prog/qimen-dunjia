@@ -87,7 +87,8 @@ def run_analysis(data):
         if not isinstance(transcription, dict): raise ValueError('请先提供人工转录的盘面。')
         chart, info = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成核对盘。')
-        return {'mode':'review','review':compare_chart(transcription, snapshot(chart, chart_header(chart,info))), 'timeConvention':_time_note(opts)}
+        header = chart_header(chart,info)
+        return {'mode':'review','header':header,'review':compare_chart(transcription, snapshot(chart, header)), 'timeConvention':_time_note(opts)}
     if mode == 'lifetime':
         birth = _stamp(data.get('birth',''), True)
         order = data.get('order','九宫数序')
