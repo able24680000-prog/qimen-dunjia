@@ -51,7 +51,7 @@ QUESTION_RULES = {
         '宠物走失': QuestionRule(('宠物','猫','狗','鹦鹉'), '时干',
                                ('六合','日干','杜门','庚'), ('时干','六合'),
                                '沿用包内走失条目的两个候选，以时干代表所问宠物并以六合备验。'),
-        '物品遗失': QuestionRule(('丢了','遗失','失物','钥匙','证件','钱包','手机'), '时干',
+        '物品遗失': QuestionRule(('丢了','丢失','遗失','失物','钥匙','证件','钱包','手机','发票','身份证'), '时干',
                                ('日干','杜门','庚'), ('时干',),
                                '时干作为所寻事物的工作用神，杜门、庚只作辅助候选。'),
     },
@@ -152,6 +152,8 @@ def resolve_scope(category, question, outcome, *, topic=None, parties=None, role
     rule = rules.get(chosen)
     symbols = list(dict.fromkeys([rule.primary, *rule.support, '值使'])) if rule else [
         *dict.fromkeys([*CATEGORY_SHEN[category], '值使'])]
+    if category == '走失' and chosen == '物品遗失' and any(word in question for word in ('证件','身份证','发票','票据')):
+        symbols = list(dict.fromkeys([*symbols, '景门']))
     if primary is not None and primary not in symbols:
         raise ValueError('主用神须来自本题已定位的用神：' + '、'.join(symbols))
     main = primary or (rule.primary if rule else symbols[0] if len(hits) < 2 or topic == '通用' else None)

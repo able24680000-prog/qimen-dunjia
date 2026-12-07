@@ -165,6 +165,30 @@ class BrowserEngineTest(unittest.TestCase):
         self.assertIn("雨势未见明显转弱", stops["verdict"]["title"])
         self.assertEqual(mixed["verdict"]["title"], "晴雨暂不明")
 
+    def test_case_style_matches_method_and_keeps_current_chart_facts(self):
+        base = {"mode": "event", "presentation": "conclusion", "time": "2026-12-07 11:45",
+                "trueSolar": False}
+        weather, debt, doc, exam, interview, extreme = browser_results([
+            {**base, "question": "明天天气怎么样"},
+            {**base, "question": "月底前尾款能到账吗"},
+            {**base, "question": "我的发票丢失了"},
+            {**base, "question": "女儿这次考试能通过吗"},
+            {**base, "question": "这场面试能通过吗"},
+            {**base, "question": "明天有暴雨预警吗"},
+        ])
+        for result, expected in zip((weather, debt, doc, exam), ("25", "15", "18", "11")):
+            verdict = result["verdict"]
+            self.assertEqual(verdict["caseReference"]["id"], expected)
+            self.assertTrue(verdict["analysisBrief"])
+            self.assertNotIn("outcome", verdict["caseReference"])
+            self.assertFalse({"report", "cases", "timingNote"} & result.keys())
+        self.assertIn("壬落坤2逢空", weather["verdict"]["analysisBrief"])
+        self.assertIn("不按大雨或持续下雨断", weather["verdict"]["conclusion"])
+        self.assertIn("天乙未定位", debt["verdict"]["analysisBrief"])
+        self.assertIn("景门文书", doc["verdict"]["analysisBrief"])
+        self.assertEqual(interview["verdict"]["caseReference"]["status"], "unmatched")
+        self.assertNotIn("caseReference", extreme["verdict"])
+
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (
             ("2026-06-16 12:00", ("芒种", "阳遁九局", ["天冲", "震3"], ["伤门", "震3"])),

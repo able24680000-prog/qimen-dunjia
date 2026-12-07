@@ -1419,6 +1419,12 @@ export default function Divination() {
       </div>
       <p className="mt-3 text-2xl font-bold leading-tight text-[var(--qm-primary)]">{result.verdict.title}</p>
       <p className="mt-2 text-base leading-relaxed">{result.verdict.conclusion}</p>
+      {result.verdict.analysisBrief && <div className="mt-3 rounded-lg bg-[var(--qm-surface-2)] px-4 py-3 text-sm leading-6">
+        <span className="mr-2 font-semibold text-[var(--qm-primary)]">本盘关键</span>{result.verdict.analysisBrief}
+      </div>}
+      {result.verdict.caseReference && <p className="mt-3 text-xs leading-6 text-[var(--qm-ink-soft)]">
+        {result.verdict.caseReference.status === 'matched' && <><b>断法参照：</b>{result.verdict.caseReference.title}。 </>}{result.verdict.caseReference.method}
+      </p>}
       <dl className="mt-5 grid gap-3 border-t border-[var(--qm-border-soft)] pt-4 sm:grid-cols-2">
         {result.verdict.window && <div><dt className="text-sm font-semibold">什么时候看</dt><dd className="mt-1 text-sm leading-6">{result.verdict.window}</dd></div>}
         <div className={!result.verdict.window ? 'sm:col-span-2' : undefined}><dt className="text-sm font-semibold">下一步</dt><dd className="mt-1 text-sm leading-6">{result.verdict.action}</dd></div>

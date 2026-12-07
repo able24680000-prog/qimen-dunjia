@@ -32,11 +32,89 @@ _CATEGORY_ACTION = {
     '择吉': '先比较现实安排和约束，别用盘面替代施工、交通或安全条件。',
 }
 
+# Curated applications of the book entries. A broad category hit alone is
+# not a comparable case; never transfer a historical result or timing.
+_CASE_METHODS = {
+    '晴雨判断': (('25', '先分晴雨，再用水象和雨师核强弱；无本盘时辰制化，不套书例雨停时刻。'),),
+    '雨停转晴': (('25', '先辨原有雨势，再另核时辰是否制水，才判断是否有转折。'),),
+    '风雨判断': (('25', '借书例区分雨势与转折；它没有独立校准风力。'),),
+    '旧款回收': (('15', '伤门看索款，天乙核对方，另看流程和速度；天乙未定位就不照搬原断。'),),
+    '新项目盈利': (('13', '先把盈利与项目推进分开看，再合参生门与当事人，不把启动当盈利。'),),
+    '代子女问学': (('11', '问者不是所测子女；以时干定所测对象，合参考试和文书信号。'),),
+    '物品遗失': (('18', '先按物件性质取用。问证件或票据时兼看文书，不照抄原例地点。'),
+                 ('19', '以时干合参物件线索，先分原处未动还是已经移位。')),
+}
+_CASE_LABELS = {
+    '25':'袁炜文测天气','15':'杜新会测讨债','13':'测引进外资建商城','11':'父测子升大学',
+    '18':'王建国测找发票','19':'王建国测身份证下落','12':'尚领吉测选举名次','14':'测合资办厂','27':'选最佳建筑方案',
+}
+_CASE_SAFE_CATEGORIES = {'求财','事业官运','婚姻','考试','走失','出行','择吉','天气','风水阳宅'}
+
+def _case_method(package, scope, category, question):
+    """Return a reviewed analogy only if the retrieval actually found it."""
+    topic = scope.get('问项')
+    targets = _CASE_METHODS.get(topic, ())
+    if category == '天气' and _RAIN_STOP.search(question):
+        targets = _CASE_METHODS['雨停转晴']
+    if category == '事业官运' and re.search(r'选举名次|竞选名次|选举排名', question):
+        targets = (('12', '原例是已知方位的多方比较，必须先有各自方位，不能按普通求职取象。'),)
+    if category == '求财' and re.search(r'合资.{0,8}(成不成|能否|能不能)|合伙.{0,8}办厂', question):
+        targets = (('14', '先看合作能否落实，再核契约文书是否有兑现条件，不能把口头共识当成立。'),)
+    if category == '风水阳宅' and re.search(r'建筑方案|选址方案|布局方案', question):
+        targets = (('27', '只比较已明确的方案和方位，不用书中选项代替现场测量。'),)
+    if topic == '物品遗失':
+        if any(token in question for token in ('身份证','证件')):
+            targets = tuple(reversed(targets))
+        elif not any(token in question for token in ('发票','票据')):
+            targets = ()
+    pack = package.get('书例参照') or {}
+    rows = {str(row['编号']):row for row in pack.get('书例', []) if '编号' in row}
+    if pack.get('检索状态') == '检索失败':
+        return {'status':'unavailable','method':'案例库暂不可用，本盘只按技能规则判断。'}
+    for identifier, method in targets:
+        if identifier in rows:
+            return {'status':'matched','id':identifier,'title':_CASE_LABELS[identifier],'method':method}
+    return {'status':'unmatched','method':'未找到贴合本问的书例，本盘只按技能规则判断。'}
+
+def _brief_evidence(analysis, scope, category, question, comparable):
+    """Two decisive facts at most, not the complete chain or internal score."""
+    loc = (analysis.get('locate') or {}).get('shen') or {}
+    rev = analysis.get('review') or {}
+    main = scope.get('主用神')
+    pal = loc.get(main)
+    row = rev.get(pal, {})
+    if not main or not pal or not row:
+        return ''
+    name = row.get('宫','')
+    if not name:
+        return ''
+    facts = []
+    if row.get('落空'):
+        facts.append(f'{main}落{name}逢空')
+    if row.get('门宫关系') in ('门迫','门制'):
+        facts.append(f'{main}落{name}，所在宫有{row["门宫关系"]}' if not facts else f'又见{row["门宫关系"]}')
+    if not facts:
+        star = main if main in row.get('星月令',{}) else next(iter(row.get('星月令',{})),None)
+        grade = row.get('星月令',{}).get(star)
+        facts.append(f'{main}落{name}' + (f'，同宫{star}在月令为{grade}' if grade and star and star != main else f'，月令为{grade}' if grade else ''))
+    if category == '求财' and scope.get('问项') == '旧款回收':
+        if loc.get('天乙') is None:
+            facts = facts[:1] + ['天乙未定位，不能照书例断对方会付款']
+    if category == '走失' and scope.get('问项') == '物品遗失' and loc.get('景门') and comparable and comparable.get('status') == 'matched':
+        place = rev.get(loc['景门'], {}).get('宫')
+        if place:
+            facts = facts[:1] + [f'景门文书落{place}，作为同盘辅证，不据此指认地点或人物']
+    if len(facts) == 1:
+        rel = scope.get('主用神与日干') or ''
+        if ('生' in rel or '克' in rel) and '宫' in rel:
+            facts.append(rel)
+    return '；'.join(facts[:2])+'。'
+
 _WEATHER_RISK = re.compile(r'预警|极端天气|台风|暴雨|雷暴|洪水|洪涝|山洪|冰雹|航班能|开船|航行安全')
 _RAIN_STOP = re.compile(r'雨.{0,6}(?:停|转晴)|放晴|雨止')
 _WIND = re.compile(r'刮风|大风|风力|起风')
 
-def weather_conclusion(analysis, scope, question, boundary, manual):
+def weather_conclusion(analysis, scope, question, boundary, manual, comparable):
     """晴雨多象比看。结果是术数取象，绝非当地天气实况。"""
     action = '实际出行或户外安排，以所在地气象部门的预报为准。'
     window = (scope.get('观察期限') or '').strip()
@@ -71,12 +149,33 @@ def weather_conclusion(analysis, scope, question, boundary, manual):
     elif sun >= 1 and sun > rain and (cloud or 0) < 2:
         title, conclusion = '盘面偏晴', '晴象强于雨象，按这盘偏向晴或有放晴间隙，不断全天无雨。'
     elif rain >= 1 and rain > sun:
-        title, conclusion = '盘面偏阴，带雨意', '雨象强于晴象，这盘偏向阴天或有雨。不据此判断雨量或下雨时点。'
+        water_row = review.get(shen.get('壬'), {})
+        rain_teacher = review.get(shen.get('天柱'), {})
+        limited = water_row.get('落空') or strength('天柱') == 0 or rain_teacher.get('门宫关系') in ('门迫','门制')
+        title = '盘面偏阴，带雨意'
+        conclusion = ('阴云的取象比晴象明显，有雨意，但不按大雨或持续下雨断。' if limited else
+                      '雨象比晴象明显，按盘偏向阴天或有雨，不断雨量和具体时刻。')
     elif sun == rain == 0 and cloud and cloud > 0:
         title, conclusion = '偏阴，雨意不明', '阴象较明显，但降雨线索不足，不能据此定有雨。'
     else:
         title, conclusion = '晴雨暂不明', '晴雨信号没有拉开，暂不判一边。'
-    return {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':'奇门天气取象，非气象预报'}
+    if wind:
+        focus = ('天辅','天英')
+    elif stop:
+        focus = ('天蓬','天柱','天英')
+    else:
+        focus = ('天英','天蓬','天柱')
+    placements = []
+    for name in focus:
+        house = review.get(shen.get(name), {})
+        if house.get('宫') and house.get('星月令', {}).get(name):
+            placements.append(f'{name}落{house["宫"]}，月令{house["星月令"][name]}')
+    water = review.get(shen.get('壬'), {})
+    if not wind and water.get('落空') and water.get('宫'):
+        placements.append(f'壬落{water["宫"]}逢空')
+    analysis_line = ('；'.join(placements[:4])+'。') if placements else ''
+    return {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':'奇门天气取象，非气象预报',
+            'analysisBrief':analysis_line,'caseReference':comparable}
 
 
 def render_conclusion(package, category, question, *, manual=False):
@@ -111,8 +210,9 @@ def render_conclusion(package, category, question, *, manual=False):
     certainty = '当前信号有分歧'
     weather_risk = category == '天气' and bool(_WEATHER_RISK.search(question))
     restricted = category in ('健康','官司','风水阴宅') or weather_risk or topic == '人员走失' or bool(_UNSAFE.search(question))
+    comparable = _case_method(package, scope, category, question) if category in _CASE_SAFE_CATEGORIES and not restricted else None
     if category == '天气' and not restricted:
-        return weather_conclusion(analysis, scope, question, boundary, manual)
+        return weather_conclusion(analysis, scope, question, boundary, manual, comparable)
     if restricted:
         title = '暴雨等极端天气请看官方预警' if weather_risk else '这类问题不做结果保证'
         conclusion, action = ({
@@ -130,7 +230,8 @@ def render_conclusion(package, category, question, *, manual=False):
         conclusion = '这是代问，先确认谁在问、事情落在谁身上，再判断。' if proxy else '目前可确认的线索不足，先按现实进展观察，不硬断成败。'
         window_text = '此时不定应期。'
     else:
-        positive = trend == '成' and not (constrained or clash)
+        peer_unverified = topic == '旧款回收' and comparable and comparable.get('status') == 'matched' and shen.get('天乙') is None
+        positive = trend == '成' and not (constrained or clash or peer_unverified)
         negative = trend == '败'
         idx = 0 if positive else 1 if negative else 2
         title = ('偏向有进展' if positive else '偏向有阻力' if negative else '有机会，但暂不能定')
@@ -146,4 +247,8 @@ def render_conclusion(package, category, question, *, manual=False):
             certainty = '倾向可参考，结果仍待核'
         if analysis.get('yingqi', {}).get('应期线索') and not window:
             window_text = '有节奏线索，但未锁定观察范围，不落具体日期。'
-    return {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':certainty}
+    out = {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':certainty}
+    if not restricted and not boundary and not manual:
+        out['caseReference'] = comparable
+        out['analysisBrief'] = _brief_evidence(analysis, scope, category, question, comparable)
+    return out
