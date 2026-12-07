@@ -120,6 +120,27 @@ QUESTION_RULES = {
 }
 
 
+# Match only explicit topic cues. Conflicting or generic questions need a user choice.
+_CATEGORY_CUES = {
+    '事业官运': ('求职', '面试', '录用', '入职', '跳槽', '升职', '晋升', '职称', '转岗'),
+    '求财': ('回款', '收款', '尾款', '应收', '催款', '欠款', '到账', '盈利', '利润', '放款', '借贷'),
+    '婚姻': ('复合', '结婚', '领证', '分手', '求婚', '相亲'),
+    '健康': ('病情', '康复', '体检', '确诊', '手术', '就医'),
+    '考试': ('考试', '考研', '高考', '成绩', '分数线'),
+    '官司': ('诉讼', '起诉', '开庭', '胜诉', '仲裁', '判决'),
+    '出行': ('出行', '出差', '旅行', '航班', '高铁'),
+    '走失': ('走失', '走丢', '丢失', '遗失', '失踪'),
+    '择吉': ('择日', '择吉', '吉日', '选日子'),
+    '天气': ('下雨', '降雨', '暴雨', '天气', '刮风'),
+    '风水阳宅': ('阳宅', '住宅风水', '家宅风水'),
+    '风水阴宅': ('阴宅', '祖坟', '迁坟', '墓地风水'),
+}
+
+def infer_event_category(question):
+    matches = [category for category, words in _CATEGORY_CUES.items() if any(word in question for word in words)]
+    return matches[0] if len(matches) == 1 else None
+
+
 def resolve_scope(category, question, outcome, *, topic=None, parties=None, roles=None,
                   first_mover=None, urgency=None, stage=None, horizon=None, primary=None):
     rules = QUESTION_RULES.get(category, {})
