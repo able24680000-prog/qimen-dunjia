@@ -116,6 +116,27 @@ export function answerLocalFollowUp(question, result) {
   const zfCell = findCellByRoleOrSymbol(cells, (c) => c.roles?.includes('值符'))
   const zsCell = findCellByRoleOrSymbol(cells, (c) => c.roles?.includes('值使'))
 
+  if (result?.category === '天气' || /下雨|有雨|暴雨|阵雨|天晴|放晴|大风|刮风|打雷|降温|天气/.test(q)) {
+    const pengCell = findCellByRoleOrSymbol(cells, (c) => String(c.star || '').includes('天蓬'))
+    const yingCell = findCellByRoleOrSymbol(cells, (c) => String(c.star || '').includes('天英'))
+    const fuCell = findCellByRoleOrSymbol(cells, (c) => String(c.star || '').includes('天辅'))
+    return [
+      `【晴雨气象核验】${verdict.headline || '以盘面水火晴雨符号消长参看。'}`,
+      pengCell
+        ? `• 雨师（天蓬）落${PALACE_DIR_NAME[pengCell.palace]}，临${pengCell.gate}·${pengCell.god}${pengCell.void ? '（逢旬空，雨势虚晃难大）' : ''}。`
+        : '',
+      yingCell
+        ? `• 晴象（天英）落${PALACE_DIR_NAME[yingCell.palace]}，临${yingCell.gate}·${yingCell.god}${yingCell.void ? '（逢旬空，多云遮日）' : ''}。`
+        : '',
+      fuCell
+        ? `• 风伯（天辅）落${PALACE_DIR_NAME[fuCell.palace]}${fuCell.horse ? '且临驿马（阵风或气流切换较快）' : '（气流相对平稳）'}。`
+        : '',
+      '提示：奇门气象仅作传统象数参考，出行请务必以当地实时气象台预报为准。',
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+
   if (/什么时候|何时|应期|时间|多久|几月|转机|节点/.test(q)) {
     const voidCells = cells.filter((c) => c.palace !== 5 && c.void).map((c) => PALACE_DIR_NAME[c.palace])
     const horseCell = cells.find((c) => c.palace !== 5 && c.horse)

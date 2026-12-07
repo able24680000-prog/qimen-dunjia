@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import AdvancedShijia from '../components/AdvancedShijia'
+import { Link, useSearchParams } from 'react-router-dom'
 import JiuGongGrid from '../components/JiuGongGrid'
 import ChartActions from '../components/ChartActions'
 import PalaceInspectionCard from '../components/divination/PalaceInspectionCard'
@@ -15,8 +14,6 @@ import {
   inferPurposeFromQuestion,
   beijingClock,
   formatStamp,
-  loadLegacyRecords,
-  exportLegacyCsv,
 } from '../components/divination/divinationUtils'
 import { safeId } from '../lib/lunar'
 import { runQimen } from '../lib/browserEngine'
@@ -40,10 +37,7 @@ export default function Divination() {
   const [hint, setHint] = useState('')
   const [loading, setLoading] = useState(true)
   const [selectedCell, setSelectedCell] = useState(null)
-  const [extraMode, setExtraMode] = useState('cases')
   const [saved, setSaved] = useState(false)
-  const [casebookVersion, setCasebookVersion] = useState(0)
-  const [legacyRecords] = useState(loadLegacyRecords)
 
   const lastQueryRef = useRef({ date: null, options: {} })
   const gridRef = useRef(null)
@@ -227,7 +221,6 @@ export default function Divination() {
       })
       localStorage.setItem(CASEBOOK_KEY, JSON.stringify(list.slice(0, 200)))
       setSaved(true)
-      setCasebookVersion((ver) => ver + 1)
       return true
     } catch {
       return false
@@ -392,62 +385,18 @@ export default function Divination() {
                 setYearChangeBanner={setYearChangeBanner}
                 onUpdateYearLife={handleUpdateYearLifeFromReport}
               />
+              {saved && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--qm-border)] bg-[var(--qm-surface)] px-4 py-2.5 text-xs text-[var(--qm-ink-soft)]">
+                  <span>已存入本地复盘册，可随时前往补充现实反馈或使用终身局 / 截图核盘。</span>
+                  <Link
+                    to="/tools?tab=cases"
+                    className="font-semibold text-[var(--qm-primary)] underline-offset-4 hover:underline"
+                  >
+                    前往复盘工具查看 →
+                  </Link>
+                </div>
+              )}
             </>
-          )}
-
-          {/* 进阶工具台：本地复盘册 + 终身局 + 截图核盘 + 转宫比较（默认折叠） */}
-          <details className="qm-card p-5" open={saved || undefined}>
-            <summary className="cursor-pointer text-sm font-semibold text-[var(--qm-primary)]">
-              进阶工具与本地预测复盘册（终身局 · 转宫对照 · 外部截图核盘 · 复盘存档）
-            </summary>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {[
-                ['cases', '本地复盘册'],
-                ['lifetime', '终身局候选'],
-                ['compare', '转宫条件比较'],
-                ['review', '外部截图核盘'],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setExtraMode(id)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    extraMode === id ? 'qm-btn-primary' : 'qm-btn-outline'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <AdvancedShijia
-              key={extraMode}
-              mode={extraMode}
-              casebookVersion={casebookVersion}
-              initialTime={(result?.time || formatStamp(beijingClock())).replace(' ', 'T')}
-            />
-          </details>
-
-          {/* 兼容旧版浏览器历史样本导出 */}
-          {legacyRecords.length > 0 && (
-            <details className="qm-card p-5">
-              <summary className="cursor-pointer text-xs font-semibold text-[var(--qm-muted)]">
-                早期版本浏览器复盘存档（{legacyRecords.length} 条 · 独立保留不混算）
-              </summary>
-              <div className="mt-3 space-y-2 text-xs text-[var(--qm-ink-soft)]">
-                {legacyRecords.map((item, i) => (
-                  <div key={item.id || i} className="border-t border-[var(--qm-border-soft)] pt-2">
-                    {item.question || '未填写问题'} · {item.date || item.createdAt || ''}
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => exportLegacyCsv(legacyRecords)}
-                className="qm-btn-outline mt-3 px-3 py-1.5 text-xs font-medium"
-              >
-                导出早期样本 CSV
-              </button>
-            </details>
           )}
         </div>
       </div>

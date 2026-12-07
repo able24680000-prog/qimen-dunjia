@@ -185,6 +185,24 @@ class VerdictNarrativeTest(unittest.TestCase):
         self.assertEqual(fin['verdict']['tag'], '问财运投资')
         self.assertIn('生门', ''.join(b for g in fin['verdict']['grounds'] for b in g['bullets']))
 
+    def test_weather_verdict_is_weather_specific(self):
+        weather = run_analysis({
+            'mode': 'event',
+            'time': '2026-12-07 11:45',
+            'category': '天气',
+            'question': '明天天气怎么样',
+            'outcome': '观察当地晴雨实况',
+        })
+        v = weather['verdict']
+        self.assertEqual(v['tag'], '问晴雨气象')
+        full_text = v['conclusion'] + ' '.join(b for g in v['grounds'] for b in g['bullets'])
+        self.assertIn('天蓬', full_text)
+        self.assertIn('天英', full_text)
+        self.assertIn('天辅', full_text)
+        self.assertIn('气象预报', full_text + ' '.join(v['actions']))
+        for off_topic in ('单据文书', '所谋事项', '审批签约', '主客换位'):
+            self.assertNotIn(off_topic, full_text)
+
     def test_invalid_birth_year_rejected(self):
         for bad in ('1850', '甲卯'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):

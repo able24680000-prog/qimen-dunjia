@@ -99,7 +99,7 @@ if (fs.existsSync(divinationModuleDir)) {
 }
 const divinationSource = divinationSources.join('\n')
 for (const required of [
-  "import { useSearchParams } from 'react-router-dom'",
+  "useSearchParams",
   "import { Link } from 'react-router-dom'",
   'KNOWLEDGE_QUERY_BY_LABEL',
   'KNOWLEDGE_QUERY_BY_GEJU_TYPE',

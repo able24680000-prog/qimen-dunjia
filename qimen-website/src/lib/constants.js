@@ -1,6 +1,7 @@
 export const NAV_LINKS = [
   { path: '/', label: '首页' },
   { path: '/divination', label: '排盘' },
+  { path: '/tools', label: '复盘工具' },
   { path: '/knowledge', label: '知识' },
   { path: '/cases', label: '案例' },
   { path: '/about', label: '关于' },

@@ -256,7 +256,7 @@ export default function VerdictAnalysisSection({
             maxLength={12}
             value={targetBirthYear}
             onChange={(e) => setTargetBirthYear(e.target.value)}
-            placeholder="对方出生年 如 1995（选填）"
+            placeholder="对方出生年 如 1995"
             className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-3 py-2 text-xs text-[var(--qm-ink)]"
           />
           <select

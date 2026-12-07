@@ -10,6 +10,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 const HomeConcept = lazy(() => import('./pages/HomeConcept'))
 const HomeV2 = lazy(() => import('./pages/home-v2/HomeV2'))
 const Divination = lazy(() => import('./pages/Divination'))
+const Tools = lazy(() => import('./pages/Tools'))
 const Knowledge = lazy(() => import('./pages/Knowledge'))
 const Cases = lazy(() => import('./pages/Cases'))
 const About = lazy(() => import('./pages/About'))
@@ -21,7 +22,11 @@ const routeMeta = {
   },
   '/divination': {
     title: '在线排盘｜时家奇门 · 转盘拆补 · 九宫推演',
-    description: '按北京时间或指定时刻起局，查看九宫盘、值符值使、十干克应、空亡驿马与事件用神分析。',
+    description: '按北京时间或指定时刻起局，查看九宫盘、值符值使、十干克应、空亡驿马与白话预测结论。',
+  },
+  '/tools': {
+    title: '进阶工具与本地复盘册｜终身局 · 转宫对照 · 截图核盘',
+    description: '管理浏览器本地奇门预测复盘记录，使用终身局候选、转宫条件比较与外部排盘截图核对工具。',
   },
   '/knowledge': {
     title: '奇门遁甲知识体系｜三奇六仪、八门九星八神与单宫断法',
@@ -134,6 +139,7 @@ export default function App() {
               {import.meta.env.DEV && <Route path="/home-concept" element={<HomeConcept />} />}
               {import.meta.env.DEV && <Route path="/home-v2" element={<HomeV2 />} />}
               <Route path="/divination" element={<Divination />} />
+              <Route path="/tools" element={<Tools />} />
               <Route path="/shijia" element={<Navigate to="/divination" replace />} />
               <Route path="/knowledge" element={<Knowledge />} />
               <Route path="/knowledge/:sectionId" element={<Knowledge />} />

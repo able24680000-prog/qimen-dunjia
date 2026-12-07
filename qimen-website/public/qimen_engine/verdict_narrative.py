@@ -1043,6 +1043,254 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
     }
 
 
+def _find_star_palace(d, star_name):
+    for p in range(1, 10):
+        if p == 5:
+            continue
+        if star_name in d['stars'].get(p, ''):
+            return p
+    return None
+
+
+def _find_gate_palace(d, gate_name):
+    for p in range(1, 10):
+        if p == 5:
+            continue
+        if d['gates'].get(p) == gate_name:
+            return p
+    return None
+
+
+def _build_weather_verdict(d, pkg, question):
+    """天气气象专项白话直断（雨师天蓬+壬癸休门、晴象天英+景门丙丁、风伯天辅、雷公天冲）。"""
+    det = pkg['detect']
+    p_peng = _find_star_palace(d, '天蓬')
+    p_ying = _find_star_palace(d, '天英')
+    p_fu = _find_star_palace(d, '天辅')
+    p_chong = _find_star_palace(d, '天冲')
+    p_jing = _find_gate_palace(d, '景门')
+    p_xiu = _find_gate_palace(d, '休门')
+    p_ren = real_palace_tp(d, '壬')
+    p_gui = real_palace_tp(d, '癸')
+
+    pf_peng = _palace_profile(d, det, p_peng) if p_peng else None
+    pf_ying = _palace_profile(d, det, p_ying) if p_ying else None
+    pf_fu = _palace_profile(d, det, p_fu) if p_fu else None
+    pf_chong = _palace_profile(d, det, p_chong) if p_chong else None
+    pf_jing = _palace_profile(d, det, p_jing) if p_jing else None
+    pf_xiu = _palace_profile(d, det, p_xiu) if p_xiu else None
+
+    # 计算雨势分与晴象分（基于落宫五行旺衰、空亡、水火奇仪叠加）
+    rain_score = 0
+    if pf_peng:
+        wx_p = pf_peng['wx']
+        if wx_p in ('水', '金'):
+            rain_score += 2
+        elif wx_p == '木':
+            rain_score += 1
+        elif wx_p in ('土', '火'):
+            rain_score -= 1
+        if pf_peng['void']:
+            rain_score -= 2
+        if pf_peng['hStem'] in ('壬', '癸') or pf_peng['eStem'] in ('壬', '癸'):
+            rain_score += 2
+        if pf_peng['gate'] == '休门' or pf_peng['god'] == '玄武':
+            rain_score += 1
+    if pf_xiu:
+        if pf_xiu['wx'] in ('水', '金') and not pf_xiu['void']:
+            rain_score += 1
+        if pf_xiu['hStem'] in ('壬', '癸'):
+            rain_score += 1
+    if p_ren in (1, 6, 7) or p_gui in (1, 6, 7):
+        rain_score += 1
+
+    sun_score = 0
+    if pf_ying:
+        wx_y = pf_ying['wx']
+        if wx_y in ('火', '木'):
+            sun_score += 2
+        elif wx_y == '水':
+            sun_score -= 2
+        if pf_ying['void']:
+            sun_score -= 2
+        if pf_ying['hStem'] in ('丙', '丁') or pf_ying['eStem'] in ('丙', '丁'):
+            sun_score += 2
+        if pf_ying['gate'] == '景门':
+            sun_score += 1
+    if pf_jing:
+        if pf_jing['wx'] in ('火', '木') and not pf_jing['void']:
+            sun_score += 1
+        elif pf_jing['void'] or pf_jing['wx'] == '水':
+            sun_score -= 1
+
+    wind_strong = bool(
+        pf_fu and (pf_fu['wx'] in ('木', '水') or pf_fu['horse'] or pf_fu['gate'] in ('伤门', '杜门')) and not pf_fu['void']
+    )
+    convective = bool(
+        pf_chong and not pf_chong['void'] and (
+            pf_chong['wx'] in ('木', '火') or pf_chong['god'] in ('白虎', '螣蛇') or pf_chong['horse']
+        )
+    )
+    fuyin = det.get('fuyin_type') != '无'
+    fanyin = det.get('fanyin_type') != '无'
+    diff = rain_score - sun_score
+
+    if diff >= 2:
+        tendency_level = 'negative'
+        tendency_label = '水汽偏重 · 有降水可能'
+        headline = '盘面水汽与雨师信号占优，天气偏阴湿、存在降雨或阵雨可能'
+        if convective:
+            conclusion = (
+                '从奇门气象符号直断，当前局中雨师（天蓬）与水汽（壬/癸/休门）力量强于晴象（天英/景门），'
+                '且雷公（天冲）逢动象，天气偏阴沉潮湿，存在降水甚至短时阵雨或雷雨的可能。'
+                '如计划外出，建议随身备好雨具，并留意当地实时气象台预报与预警。'
+            )
+        else:
+            conclusion = (
+                '从奇门气象符号直断，当前局中雨师（天蓬）与水汽（壬/癸/休门）力量占上风，晴象（天英/景门）受制或偏弱，'
+                '整体偏阴天带雨意，有小到中雨或绵密降水的可能。'
+                '（注：奇门测晴雨属传统象数推演，不替代专业气象预报，出行请以实时天气预报为准。）'
+            )
+    elif diff <= -2:
+        tendency_level = 'positive'
+        tendency_label = '偏晴朗 · 少雨见日'
+        headline = '盘面晴象（天英/景门）占优、雨师偏弱，整体偏向晴好或多云见日'
+        conclusion = (
+            '从奇门气象符号直断，当前局中主晴朗日照的天英星与景门状态更有力，而主雨水的天蓬星受克或逢空，'
+            '整体倾向晴天或少云见日，出现明显降水的信号偏弱。'
+            + ('不过盘面带风象或反吟波动，早晚温差与局部云量变化仍需留意。' if (wind_strong or fanyin) else '整体较利于常规出行与户外安排。')
+            + '（注：奇门气象属传统象数参考，出行仍请以实时气象预报为准。）'
+        )
+    else:
+        tendency_level = 'neutral'
+        if fanyin:
+            tendency_label = '晴雨反复 · 易有变天'
+            headline = '水火晴雨信号势均力敌且逢反吟，天气易多云转阴或晴雨交替'
+            conclusion = (
+                '从奇门气象符号直断，本局雨师（天蓬）与晴象（天英/景门）力量相近，且盘面出现反吟信号，'
+                '说明天气稳定性较差——容易出现多云间阴、局地短时阵雨或晴雨交替的变化。'
+                '建议出门采取“洋葱式穿衣”并随身带把折叠伞，同时出发前核对实时雷达图。'
+            )
+        elif fuyin:
+            tendency_label = '多云偏阴 · 变化偏慢'
+            headline = '盘面晴雨拉锯且逢伏吟，天气以多云/阴天滞留为主，难见骤晴骤雨'
+            conclusion = (
+                '从奇门气象符号直断，本局雨师（天蓬）与晴象（天英/景门）未分出绝对强弱，且全局呈伏吟停滞之象，'
+                '提示天气节奏变化较慢——更偏向维持原有天气基调（多云偏阴或闷湿滞留），短时间内不易出现剧烈转折。'
+                '（注：奇门气象属传统象数参考，具体温湿度与降水概率请以当地实时气象预报为准。）'
+            )
+        else:
+            tendency_label = '多云间阴 · 局部带雨意'
+            headline = '盘面晴雨信号互见，大概率为多云或阴天，局地偶有零星飘雨可能'
+            conclusion = (
+                '从奇门气象符号直断，当前局中水汽与日照信号并存、未见一边倒格局：'
+                '天英/景门仍留有云开见光的空间，但天蓬与水汽符号亦未完全消退，'
+                '整体更偏向多云到阴天，局部或特定时段可能带点零星小雨。'
+                '建议出行前查看实时气象台预报，备一把轻便雨伞以防万一。'
+            )
+
+    # 1. 天气总势与变化节奏
+    b1 = []
+    if fuyin:
+        b1.append(f"全局现「{det['fuyin_type']}」：在气象占测中，伏吟主气流停滞、云层移动慢，往往延续当前天气形态，不易立刻放晴或骤雨。")
+    elif fanyin:
+        b1.append(f"全局现「{det['fanyin_type']}」：在气象占测中，反吟主天气反复快变、晴雨交替或昼夜温差明显。")
+    else:
+        b1.append('盘面星门运行正常、无剧烈伏吟反吟，说明天气演变较为循序渐进，可按常规气象趋势判断。')
+    if '雨' in (question or '') and ('停' in (question or '') or '散' in (question or '')):
+        b1.append(
+            '针对“雨会不会停”：雨师（天蓬）若逢空或受克则雨势渐收，若仍旺相且逢伏吟则短时间内仍易绵延偏慢。'
+        )
+
+    # 2. 雨师天蓬与水汽（壬/癸/休门）
+    b2 = []
+    if pf_peng:
+        peng_note = []
+        if pf_peng['wx'] in ('水', '金'):
+            peng_note.append(f"落{pf_peng['name']}（属{pf_peng['wx']}），得宫位生旺，水汽积聚度较高")
+        elif pf_peng['wx'] in ('土', '火'):
+            peng_note.append(f"落{pf_peng['name']}（属{pf_peng['wx']}），受宫位克泄，降雨动能被打折")
+        else:
+            peng_note.append(f"落{pf_peng['name']}（属{pf_peng['wx']}），水汽中等")
+        if pf_peng['void']:
+            peng_note.append('且逢旬空（有云无雨或雨势虚晃难落）')
+        if pf_peng['hStem'] in ('壬', '癸') or pf_peng['eStem'] in ('壬', '癸'):
+            peng_note.append(f"同宫见水干「{pf_peng['hStem']}/{pf_peng['eStem']}」，增助湿润与雨意")
+        b2.append(f"雨师「天蓬星」{'，'.join(peng_note)}（同宫为{pf_peng['god']} + {pf_peng['gate']}）。")
+    if pf_xiu:
+        b2.append(
+            f"主水润云气的「休门」落{pf_xiu['name']}（属{pf_xiu['wx']}，天盘{pf_xiu['hStem']}），"
+            + ('落空亡则水汽偏虚。' if pf_xiu['void'] else '未逢空亡，空气湿度与云层信号仍存。')
+        )
+
+    # 3. 晴象天英与景门日照
+    b3 = []
+    if pf_ying:
+        ying_note = []
+        if pf_ying['wx'] in ('火', '木'):
+            ying_note.append(f"落{pf_ying['name']}（属{pf_ying['wx']}），火势得生助，日照与放晴底气较足")
+        elif pf_ying['wx'] == '水':
+            ying_note.append(f"落{pf_ying['name']}（属水），受水克制，阳光易被云层遮挡")
+        else:
+            ying_note.append(f"落{pf_ying['name']}（属{pf_ying['wx']}），晴朗度中等偏柔和")
+        if pf_ying['void']:
+            ying_note.append('但落宫逢旬空，晴象虚而不实、多云遮日')
+        if pf_ying['hStem'] in ('丙', '丁') or pf_ying['eStem'] in ('丙', '丁'):
+            ying_note.append('同宫带丙/丁火奇，增加见日回暖机会')
+        b3.append(f"晴象「天英星」{'，'.join(ying_note)}（同宫为{pf_ying['god']} + {pf_ying['gate']}）。")
+    if pf_jing and (not pf_ying or pf_jing['pal'] != pf_ying['pal']):
+        b3.append(
+            f"主晴明光照的「景门」落{pf_jing['name']}（属{pf_jing['wx']}），"
+            + ('逢空亡则光照偏弱、偏阴。' if pf_jing['void'] else '状态尚稳，白昼能见度与透光尚可。')
+        )
+
+    # 4. 风伯天辅与雷电对流
+    b4 = []
+    if pf_fu:
+        b4.append(
+            f"风伯「天辅星」落{pf_fu['name']}（{pf_fu['dir']}），"
+            + ('临驿马或得木水生助，提示风势较明显或气流切换偏快，注意防风。' if wind_strong else '整体气流较平缓，以微风或和风为主。')
+        )
+    if pf_chong:
+        b4.append(
+            f"雷公「天冲星」落{pf_chong['name']}（同宫{pf_chong['god']}），"
+            + ('带白虎/螣蛇或旺相动象，若伴随降雨须防短时对流、阵风或雷声。' if convective else '未见强对流激荡，雷暴信号偏弱。')
+        )
+
+    grounds = [
+        {'title': '1. 天气总势与变化节奏', 'bullets': b1},
+        {'title': '2. 雨师（天蓬）与水汽落宫信号', 'bullets': b2},
+        {'title': '3. 晴象（天英/景门）与日照强弱', 'bullets': b3},
+        {'title': '4. 风伯（天辅）与雷势气流动态', 'bullets': b4},
+    ]
+
+    actions = [
+        '1. 出行装备建议：' + (
+            '盘面雨意偏重，外出务必携带雨具并预留通勤缓冲时间，注意防滑与低洼积水。'
+            if diff >= 2
+            else ('整体偏晴好，适合常规外出，白天注意适度防晒与补水。' if diff <= -2 else '晴雨信号互见，建议随身带轻便晴雨伞，应对多云转阴或局地阵雨。')
+        ),
+        '2. 风温与节奏留意：' + (
+            '局中见风动或反吟信号，早晚体感温差与阵风可能较明显，建议分层穿衣。'
+            if (wind_strong or fanyin)
+            else '气流整体相对平缓，按季节常规着装即可。'
+        ),
+        '3. 理性核验提醒：奇门气象属于传统时空象数推演，无法替代卫星云图与气象台实时预报；涉及暴雨预警、航班出行或户外安全，请务必以当地官方气象预报为准。',
+    ]
+
+    return {
+        'tag': '问晴雨气象',
+        'headline': headline,
+        'tendencyLabel': tendency_label,
+        'tendencyLevel': tendency_level,
+        'conclusion': conclusion,
+        'grounds': grounds,
+        'adviceIntro': '奇门观天象重在把握“水火消长与气流缓急”，日常出行请结合实时气象台预报做好防护。',
+        'actions': actions,
+        'timingSummary': _timing_text(pkg, d),
+    }
+
+
 def build_verdict(chart, *, category=None, question='', pkg=None, year_life_raw=None, target_year_life_raw=None, gender=None):
     """生成前端直接展示的白话预测结果字典。无论是否有具体问项，均输出完整结论、依据与建议。"""
     self_yl = parse_year_life(year_life_raw) if year_life_raw else None
@@ -1060,6 +1308,8 @@ def build_verdict(chart, *, category=None, question='', pkg=None, year_life_raw=
         out = _build_marriage_verdict(chart, pkg, question, self_yl, target_yl, gender)
     elif category == '健康':
         out = _build_health_verdict(chart, pkg, question, self_yl, target_yl)
+    elif category == '天气':
+        out = _build_weather_verdict(chart, pkg, question)
     else:
         out = _build_general_or_domain_verdict(chart, pkg, category, question, self_yl, target_yl)
 
