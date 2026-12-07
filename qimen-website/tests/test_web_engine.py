@@ -165,29 +165,46 @@ class BrowserEngineTest(unittest.TestCase):
         self.assertIn("雨势未见明显转弱", stops["verdict"]["title"])
         self.assertEqual(mixed["verdict"]["title"], "晴雨暂不明")
 
-    def test_case_style_matches_method_and_keeps_current_chart_facts(self):
-        base = {"mode": "event", "presentation": "conclusion", "time": "2026-12-07 11:45",
+    def test_case_style_keeps_references_internal_and_uses_plain_words(self):
+        base = {"mode": "event", "presentation": "conclusion", "time": "2026-12-07 11:55",
                 "trueSolar": False}
         weather, debt, doc, exam, interview, extreme = browser_results([
-            {**base, "question": "明天天气怎么样"},
+            {**base, "question": "明天天气怎么"},
             {**base, "question": "月底前尾款能到账吗"},
             {**base, "question": "我的发票丢失了"},
             {**base, "question": "女儿这次考试能通过吗"},
             {**base, "question": "这场面试能通过吗"},
             {**base, "question": "明天有暴雨预警吗"},
         ])
-        for result, expected in zip((weather, debt, doc, exam), ("25", "15", "18", "11")):
+        for result in (weather, debt, doc, exam, interview, extreme):
             verdict = result["verdict"]
-            self.assertEqual(verdict["caseReference"]["id"], expected)
-            self.assertTrue(verdict["analysisBrief"])
-            self.assertNotIn("outcome", verdict["caseReference"])
+            self.assertNotIn("caseReference", verdict)
             self.assertFalse({"report", "cases", "timingNote"} & result.keys())
-        self.assertIn("壬落坤2逢空", weather["verdict"]["analysisBrief"])
-        self.assertIn("不按大雨或持续下雨断", weather["verdict"]["conclusion"])
-        self.assertIn("天乙未定位", debt["verdict"]["analysisBrief"])
-        self.assertIn("景门文书", doc["verdict"]["analysisBrief"])
-        self.assertEqual(interview["verdict"]["caseReference"]["status"], "unmatched")
-        self.assertNotIn("caseReference", extreme["verdict"])
+            for literal in ("断法参照", "袁炜文", "杜新会", "景门", "门迫", "月令", "天乙", "时干"):
+                self.assertNotIn(literal, json.dumps(verdict, ensure_ascii=False))
+        self.assertIn("更像是阴天，可能带点雨", weather["verdict"]["conclusion"])
+        self.assertIn("付款方", debt["verdict"]["analysisBrief"])
+        self.assertIn("最后在哪儿用过", doc["verdict"]["analysisBrief"])
+        self.assertIn("孩子的结果", exam["verdict"]["analysisBrief"])
+
+    def test_case_library_still_calibrates_internal_conclusions(self):
+        code = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from workflow import event
+from prediction_conclusion import render_conclusion
+rows = [('天气', '明天天气怎么'), ('求财', '月底前尾款能到账吗'), ('走失', '我的发票丢失了'),
+        ('考试', '孩子这次考试能通过吗'), ('事业官运', '我这场面试能通过吗')]
+print(json.dumps([render_conclusion(event('2026-12-07 11:55', c, q, '', case_refs=True,
+                                          allow_missing_outcome=True, use_true_solar=False),
+                                    c, q).get('caseReference') for c, q in rows]))
+"""
+        actual = subprocess.run([sys.executable, "-B", "-c", code, str(PUBLIC / "qimen_engine")],
+                                text=True, encoding="utf-8", capture_output=True, check=True,
+                                cwd=PUBLIC, timeout=30)
+        rows = json.loads(actual.stdout)
+        self.assertEqual([x.get("id") for x in rows], ["25", "15", "18", "11", None])
+        self.assertEqual(rows[-1]["status"], "unmatched")
 
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (

@@ -155,6 +155,8 @@ def run_analysis(data):
         time_note = _time_note(opts)
     if public_verdict:
         verdict = render_conclusion(package, category, question, manual=mode == 'manual')
+        # Case selection and source notes are internal; keep the public card concise.
+        verdict.pop('caseReference', None)
         return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note,'header':package['盘头'],
                 'category':category,'categoryInferred':auto_category,'cells':_cells(chart),
                 'scope':{'观察期限':package['问项资料'].get('观察期限','未提供')},'verdict':verdict}
