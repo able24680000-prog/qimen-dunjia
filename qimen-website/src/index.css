@@ -1,142 +1,251 @@
 @import "tailwindcss";
 
-/* ========================================
-   Qi Men Dun Jia - Custom Styles
-   Dark theme with gold accents
-   ======================================== */
+/* ============================================================
+   奇门遁甲 · 东方精密与古籍版心设计系统
+   双皮肤体系：
+   - paper（宣纸 · 宋版丹砂）：温润竹纸、松烟墨、朱砂印、青瓷副色
+   - jade （玄青 · 墨玉青铜）：沉静墨玉、鎏金铜刻、青白玉色
+   ============================================================ */
 
-/* Custom Fonts */
 @font-face {
   font-family: 'Noto Serif SC';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: local('Noto Serif SC'), local('NotoSerifSC'), local('Source Han Serif SC'), local('Source Han Serif CN');
+  src: local('Noto Serif SC'), local('NotoSerifSC'), local('Noto Serif CJK SC'), local('Source Han Serif SC'), local('Source Han Serif CN'), local('Songti SC'), local('STSong');
 }
 
-/* ========================================
-   Custom Animations
-   ======================================== */
+:root,
+[data-qimen-skin="paper"] {
+  --qm-bg: #f3ece0;
+  --qm-bg-top: #fbf7ef;
+  --qm-bg-mid: #f7f1e5;
+  --qm-bg-soft: #e7dbc7;
+  --qm-bg-bottom: #ece2d0;
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  --qm-surface: #fcf9f2;
+  --qm-surface-2: #f4ecdd;
+  --qm-surface-3: #ebe0cc;
+  --qm-surface-hover: #fffdf8;
+
+  --qm-border: rgba(114, 88, 56, 0.36);
+  --qm-border-strong: #8d6e49;
+  --qm-border-soft: rgba(138, 109, 73, 0.24);
+
+  --qm-ink: #221c16;
+  --qm-ink-soft: #534639;
+  --qm-muted: #786855;
+
+  --qm-primary: #822b22;
+  --qm-primary-hover: #6c221a;
+  --qm-on-primary: #fcf8f0;
+
+  --qm-secondary: #235c50;
+  --qm-on-secondary: #f6fbf9;
+
+  --qm-accent-bg: #ebf4ef;
+  --qm-accent-border: rgba(35, 92, 80, 0.28);
+  --qm-accent-ink: #1e4b41;
+
+  --qm-warn-bg: #f8efe1;
+  --qm-warn-border: rgba(154, 92, 34, 0.3);
+  --qm-warn-ink: #7c471b;
+
+  --qm-danger-bg: #faecea;
+  --qm-danger-border: rgba(168, 48, 38, 0.32);
+  --qm-danger-ink: #8e2820;
+
+  --qm-nav-bg: rgba(247, 241, 229, 0.92);
+  --qm-side-wash: rgba(35, 92, 80, 0.045);
+  --qm-top-wash: rgba(130, 43, 34, 0.032);
+  --qm-card-shadow: 0 10px 30px -14px rgba(58, 41, 22, 0.14), 0 1px 2px rgba(58, 41, 22, 0.06);
+  --qm-card-shadow-hover: 0 16px 36px -14px rgba(82, 43, 28, 0.2), 0 2px 6px rgba(58, 41, 22, 0.08);
+
+  --qm-font-serif: 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --qm-font-sans: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif;
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+[data-qimen-skin="jade"] {
+  --qm-bg: #0c1513;
+  --qm-bg-top: #101c19;
+  --qm-bg-mid: #0e1816;
+  --qm-bg-soft: #162723;
+  --qm-bg-bottom: #0a1210;
+
+  --qm-surface: #13211e;
+  --qm-surface-2: #192b27;
+  --qm-surface-3: #203631;
+  --qm-surface-hover: #1d322d;
+
+  --qm-border: rgba(152, 189, 175, 0.24);
+  --qm-border-strong: #587d70;
+  --qm-border-soft: rgba(152, 189, 175, 0.14);
+
+  --qm-ink: #eaf0ec;
+  --qm-ink-soft: #b9c9c1;
+  --qm-muted: #889d93;
+
+  --qm-primary: #d4ad73;
+  --qm-primary-hover: #e3c18c;
+  --qm-on-primary: #121a17;
+
+  --qm-secondary: #8bc2b0;
+  --qm-on-secondary: #0f1b18;
+
+  --qm-accent-bg: rgba(45, 92, 79, 0.34);
+  --qm-accent-border: rgba(139, 194, 176, 0.3);
+  --qm-accent-ink: #c7e5da;
+
+  --qm-warn-bg: rgba(122, 84, 36, 0.26);
+  --qm-warn-border: rgba(212, 173, 115, 0.34);
+  --qm-warn-ink: #edd3a7;
+
+  --qm-danger-bg: rgba(138, 45, 38, 0.28);
+  --qm-danger-border: rgba(226, 118, 108, 0.36);
+  --qm-danger-ink: #f4c2bc;
+
+  --qm-nav-bg: rgba(12, 21, 19, 0.9);
+  --qm-side-wash: rgba(88, 145, 126, 0.08);
+  --qm-top-wash: rgba(212, 173, 115, 0.05);
+  --qm-card-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --qm-card-shadow-hover: 0 18px 42px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(212, 173, 115, 0.22);
 }
 
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+[data-qimen-skin="moon"] {
+  --qm-bg: #eef2f0;
+  --qm-bg-top: #fafcfb;
+  --qm-bg-mid: #f5f7f5;
+  --qm-bg-soft: #dfe7e4;
+  --qm-bg-bottom: #e7edea;
+  --qm-surface: #ffffff;
+  --qm-surface-2: #f1f4f2;
+  --qm-surface-3: #e4ebe8;
+  --qm-surface-hover: #fcfefd;
+  --qm-border: rgba(78, 102, 96, 0.28);
+  --qm-border-strong: #607c74;
+  --qm-border-soft: rgba(78, 102, 96, 0.16);
+  --qm-ink: #1d2422;
+  --qm-ink-soft: #4a5753;
+  --qm-muted: #70807b;
+  --qm-primary: #782922;
+  --qm-primary-hover: #62201a;
+  --qm-on-primary: #ffffff;
+  --qm-secondary: #245d59;
+  --qm-on-secondary: #ffffff;
+  --qm-accent-bg: #eaf3f1;
+  --qm-accent-border: rgba(36, 93, 89, 0.25);
+  --qm-accent-ink: #1d4c49;
+  --qm-warn-bg: #f8f0e3;
+  --qm-warn-border: rgba(150, 96, 38, 0.28);
+  --qm-warn-ink: #78491c;
+  --qm-danger-bg: #faeae8;
+  --qm-danger-border: rgba(165, 48, 38, 0.3);
+  --qm-danger-ink: #8c271f;
+  --qm-nav-bg: rgba(244, 247, 246, 0.92);
+  --qm-side-wash: rgba(36, 93, 89, 0.05);
+  --qm-top-wash: rgba(120, 41, 34, 0.025);
+  --qm-card-shadow: 0 10px 28px -14px rgba(25, 42, 38, 0.12);
+  --qm-card-shadow-hover: 0 16px 34px -14px rgba(25, 42, 38, 0.18);
 }
 
-@keyframes goldPulse {
-  0%, 100% {
-    box-shadow: 0 0 5px rgba(212, 175, 55, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
-  }
+html {
+  background: var(--qm-bg);
+  scroll-behavior: smooth;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
+body {
+  background-color: var(--qm-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.024'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, var(--qm-side-wash) 0%, transparent 20%, transparent 80%, var(--qm-top-wash) 100%),
+    linear-gradient(180deg, var(--qm-bg-top) 0%, var(--qm-bg-mid) 38%, var(--qm-bg) 72%, var(--qm-bg-bottom) 100%);
+  color: var(--qm-ink);
+  font-family: var(--qm-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.5s ease-out;
+h1, h2, h3, .qm-serif {
+  font-family: var(--qm-font-serif);
+  text-wrap: balance;
 }
 
-.animate-slideUp {
-  animation: slideUp 0.6s ease-out both;
+p {
+  text-wrap: pretty;
 }
 
-.animate-slideDown {
-  animation: slideDown 0.3s ease-out;
+/* ============================================================
+   通用视觉原语与微交互
+   ============================================================ */
+
+.qm-card {
+  background: var(--qm-surface);
+  border: 1px solid var(--qm-border);
+  box-shadow: var(--qm-card-shadow);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, transform 0.22s ease;
 }
 
-/* ========================================
-   Gold Glow Hover Effects
-   ======================================== */
-
-.gold-glow {
-  position: relative;
+.qm-card-interactive:hover {
+  border-color: var(--qm-primary);
+  background: var(--qm-surface-hover);
+  box-shadow: var(--qm-card-shadow-hover);
+  transform: translateY(-2px);
 }
 
-.gold-glow:hover {
-  box-shadow:
-    0 0 15px rgba(212, 175, 55, 0.3),
-    0 0 30px rgba(212, 175, 55, 0.1);
+.qm-hairline {
+  border-color: var(--qm-border-soft);
 }
 
-.gold-glow::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), transparent, rgba(212, 175, 55, 0.1));
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
+.qm-badge-accent {
+  background: var(--qm-accent-bg);
+  border: 1px solid var(--qm-accent-border);
+  color: var(--qm-accent-ink);
 }
 
-.gold-glow:hover::after {
-  opacity: 1;
+.qm-badge-warn {
+  background: var(--qm-warn-bg);
+  border: 1px solid var(--qm-warn-border);
+  color: var(--qm-warn-ink);
 }
 
-/* Feature card hover effect */
-.feature-card {
-  position: relative;
-  overflow: hidden;
+.qm-badge-danger {
+  background: var(--qm-danger-bg);
+  border: 1px solid var(--qm-danger-border);
+  color: var(--qm-danger-ink);
 }
 
-.feature-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(212, 175, 55, 0.03),
-    transparent
-  );
-  transition: left 0.6s ease;
+.qm-btn-primary {
+  background: var(--qm-primary);
+  color: var(--qm-on-primary);
+  border: 1px solid var(--qm-primary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
-.feature-card:hover::before {
-  left: 100%;
+.qm-btn-primary:hover:not(:disabled) {
+  background: var(--qm-primary-hover);
+  border-color: var(--qm-primary-hover);
 }
 
-/* ========================================
-   Palace Grid Specific Styles
-   ======================================== */
+.qm-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.qm-btn-outline {
+  background: var(--qm-surface);
+  color: var(--qm-ink);
+  border: 1px solid var(--qm-border);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.qm-btn-outline:hover:not(:disabled) {
+  border-color: var(--qm-primary);
+  color: var(--qm-primary);
+  background: var(--qm-surface-2);
+}
+
+/* ============================================================
+   九宫格专属样式
+   ============================================================ */
 
 .jiu-gong-grid {
   aspect-ratio: 1;
@@ -144,41 +253,85 @@
 
 .palace-cell {
   position: relative;
-  min-height: 80px;
+  min-height: 92px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  background: var(--qm-surface);
+  border: 1px solid var(--qm-border);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
 }
 
 @media (min-width: 768px) {
   .palace-cell {
-    min-height: 110px;
+    min-height: 126px;
   }
 }
 
-.palace-cell::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at center, rgba(212, 175, 55, 0.05), transparent);
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
+.palace-cell:hover {
+  border-color: var(--qm-primary);
+  background: var(--qm-surface-hover);
+  box-shadow: var(--qm-card-shadow-hover);
+  transform: translateY(-1px);
 }
 
-.palace-cell:hover::after {
-  opacity: 1;
+.palace-cell-selected {
+  border-color: var(--qm-primary);
+  box-shadow: inset 0 0 0 1px var(--qm-primary), var(--qm-card-shadow);
+  background: var(--qm-surface-2);
 }
 
-/* Center palace (5) special styling */
 .palace-cell-center {
-  background: linear-gradient(135deg, var(--qm-surface), var(--qm-surface-3));
+  background: linear-gradient(145deg, var(--qm-surface-2), var(--qm-surface));
 }
 
-/* ========================================
-   Custom Scrollbar (Dark Theme)
-   ======================================== */
+@media (max-width: 640px) {
+  .jiu-gong-grid {
+    gap: 4px;
+  }
+
+  .palace-cell {
+    min-height: 82px;
+    padding: 6px;
+  }
+}
+
+/* ============================================================
+   动画与无障碍
+   ============================================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes compassSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s cubic-bezier(0.22, 0.72, 0.22, 1);
+}
+
+.animate-compass-slow {
+  animation: compassSlowSpin 120s linear infinite;
+  transform-origin: center;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--qm-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--qm-primary);
+  color: var(--qm-on-primary);
+}
 
 ::-webkit-scrollbar {
   width: 8px;
@@ -190,221 +343,27 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--qm-border);
+  background: var(--qm-border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--qm-secondary);
+  background: var(--qm-primary);
 }
 
-::-webkit-scrollbar-corner {
-  background: var(--qm-bg);
-}
-
-/* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--qm-border) var(--qm-bg);
+  scrollbar-color: var(--qm-border-strong) var(--qm-bg);
 }
-
-/* ========================================
-   Selection Styling
-   ======================================== */
-
-::selection {
-  background: rgba(212, 175, 55, 0.3);
-  color: #fff;
-}
-
-/* ========================================
-   Focus Styles
-   ======================================== */
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--qm-primary) !important;
-  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.15);
-}
-
-/* ========================================
-   Utility Classes
-   ======================================== */
-
-/* Gold text gradient */
-.text-gold-gradient {
-  background: linear-gradient(135deg, var(--qm-primary), #c9a64d, var(--qm-primary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Subtle gold border animation */
-.border-gold-animate {
-  background: linear-gradient(135deg, var(--qm-border), var(--qm-border)) padding-box,
-              linear-gradient(135deg, var(--qm-primary), transparent, var(--qm-primary)) border-box;
-  border: 1px solid transparent;
-}
-
-/* Glass morphism effect */
-.glass {
-  background: rgba(30, 41, 59, 0.8);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-/* ========================================
-   Responsive Adjustments
-   ======================================== */
-
-@media (max-width: 640px) {
-  .jiu-gong-grid {
-    gap: 2px;
-  }
-
-  .palace-cell {
-    min-height: 70px;
-    padding: 4px;
-  }
-}
-
-/* ========================================
-   Print Styles
-   ======================================== */
 
 @media print {
   body {
     background: white;
     color: black;
   }
-
   nav, footer {
     display: none;
   }
-}
-
-
-
-/* Refined product skin */
-:root,
-[data-qimen-skin="jade"] {
-  --qm-bg: #eef5f0;
-  --qm-bg-top: #fbfcf6;
-  --qm-bg-mid: #f8f8ee;
-  --qm-bg-soft: #deeadf;
-  --qm-bg-bottom: #e7f0e8;
-  --qm-surface: #fffdf6;
-  --qm-surface-2: #f7f0df;
-  --qm-surface-3: #e8f0e7;
-  --qm-border: #8e7c5c;
-  --qm-border-soft: #d2bd91;
-  --qm-ink: #211b15;
-  --qm-ink-soft: #554a3f;
-  --qm-muted: #7b6f5f;
-  --qm-primary: #6b241f;
-  --qm-primary-hover: #7c302a;
-  --qm-secondary: #195f55;
-  --qm-shadow: 107 36 31;
-  --qm-nav-bg: rgba(238, 243, 239, 0.97);
-  --qm-side-wash: rgba(25, 95, 85, 0.052);
-  --qm-top-wash: rgba(107, 36, 31, 0.024);
-  --qm-grid-primary: rgba(107, 36, 31, 0.014);
-  --qm-grid-secondary: rgba(25, 95, 85, 0.02);
-  --qm-hero-wash: rgba(255, 253, 246, 0.72);
-}
-
-[data-qimen-skin="moon"] {
-  --qm-bg: #f2f5f4;
-  --qm-bg-top: #fbfcfa;
-  --qm-bg-mid: #fbfaf4;
-  --qm-bg-soft: #e1e8e6;
-  --qm-bg-bottom: #e9efee;
-  --qm-surface: #fffffb;
-  --qm-surface-2: #f1eadc;
-  --qm-surface-3: #e9eeee;
-  --qm-border: #8f7d61;
-  --qm-border-soft: #c8b690;
-  --qm-ink: #221d19;
-  --qm-ink-soft: #514943;
-  --qm-muted: #746a5e;
-  --qm-primary: #69231f;
-  --qm-primary-hover: #7b3029;
-  --qm-secondary: #275d62;
-  --qm-shadow: 105 35 31;
-  --qm-nav-bg: rgba(241, 244, 243, 0.97);
-  --qm-side-wash: rgba(39, 93, 98, 0.06);
-  --qm-top-wash: rgba(105, 35, 31, 0.026);
-  --qm-grid-primary: rgba(105, 35, 31, 0.016);
-  --qm-grid-secondary: rgba(39, 93, 98, 0.022);
-  --qm-hero-wash: rgba(255, 255, 251, 0.66);
-}
-
-[data-qimen-skin="paper"] {
-  --qm-bg: #efe6d4;
-  --qm-bg-top: #fff7e8;
-  --qm-bg-mid: #fff8ec;
-  --qm-bg-soft: #e3d3b4;
-  --qm-bg-bottom: #eadcc2;
-  --qm-surface: #fffaf0;
-  --qm-surface-2: #f3e3c8;
-  --qm-surface-3: #ead8b9;
-  --qm-border: #98734b;
-  --qm-border-soft: #ceb183;
-  --qm-ink: #261d15;
-  --qm-ink-soft: #5b4a38;
-  --qm-muted: #806b52;
-  --qm-primary: #763024;
-  --qm-primary-hover: #873c2f;
-  --qm-secondary: #2d6253;
-  --qm-shadow: 118 48 36;
-  --qm-nav-bg: rgba(239, 230, 212, 0.97);
-  --qm-side-wash: rgba(45, 98, 83, 0.065);
-  --qm-top-wash: rgba(118, 48, 36, 0.03);
-  --qm-grid-primary: rgba(118, 48, 36, 0.02);
-  --qm-grid-secondary: rgba(45, 98, 83, 0.024);
-  --qm-hero-wash: rgba(255, 250, 240, 0.6);
-}
-
-html {
-  background: var(--qm-bg);
-}
-
-body {
-  background:
-    linear-gradient(90deg, var(--qm-side-wash) 0%, transparent 18%, transparent 78%, var(--qm-top-wash) 100%),
-    linear-gradient(180deg, var(--qm-bg-top) 0%, var(--qm-bg-mid) 34%, var(--qm-bg) 62%, var(--qm-bg-bottom) 100%);
-  color: var(--qm-ink);
-}
-
-h1, h2, h3 {
-  text-wrap: balance;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-.gold-glow:hover {
-  box-shadow: none;
-}
-
-.gold-glow::after,
-.feature-card::before {
-  display: none;
-}
-
-.text-gold-gradient {
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  color: var(--qm-primary);
-}
-
-.glass {
-  background: var(--qm-surface);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -415,34 +374,3 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
-
-
-/* 玄青：深墨玉背景与清晰文字，仅影响玄青皮肤 */
-[data-qimen-skin="jade"] {
- --qm-bg:#081311; --qm-bg-top:#081311; --qm-bg-mid:#101f1b; --qm-bg-bottom:#091512;
- --qm-bg-soft:#142923; --qm-surface:#12221e; --qm-surface-2:#192c26; --qm-surface-3:#21372f;
- --qm-border:#496b5e; --qm-border-soft:#38574d;
- --qm-ink:#eef3e9; --qm-ink-soft:#c1d3c8; --qm-muted:#a9bcb0;
- --qm-primary:#d8b783; --qm-primary-hover:#efd3a1; --qm-secondary:#a3c9bb;
- --qm-nav-bg:rgba(8,19,17,.97); --qm-side-wash:rgba(70,121,103,.08); --qm-top-wash:rgba(201,160,106,.05);
-}
-[data-qimen-skin="jade"] [class*="text-[#211b15]"],
-[data-qimen-skin="jade"] [class*="text-[#1c1712]"],
-[data-qimen-skin="jade"] [class*="text-[#2b241d]"],
-[data-qimen-skin="jade"] [class*="text-[#29443e]"],
-[data-qimen-skin="jade"] [class*="text-[#3e3429]"],
-[data-qimen-skin="jade"] [class*="text-[#554a3f]"],
-[data-qimen-skin="jade"] [class*="text-[#5f5144]"],
-[data-qimen-skin="jade"] [class*="text-[#6d6256]"],
-[data-qimen-skin="jade"] [class*="text-[#7f725f]"],
-[data-qimen-skin="jade"] [class*="text-[#8a7c6b]"],
-[data-qimen-skin="jade"] [class*="text-[#988a74]"],
-[data-qimen-skin="jade"] [class*="text-[#7a4a25]"] { color:#c8d9cf; }
-[data-qimen-skin="jade"] .palace-cell .truncate[style] { color:#d9bd89 !important; }
-[data-qimen-skin="jade"] .palace-cell:hover { background:#1a3028; }
-[data-qimen-skin="jade"] [class*="bg-[#edf5ef]"],
-[data-qimen-skin="jade"] [class*="bg-[#fff7ed]"],
-[data-qimen-skin="jade"] [class*="bg-[#f3e3c8]"],
-[data-qimen-skin="jade"] [class*="bg-[#efe8dc]"] { background-color:#29473b; color:#e5eee3; }
-[data-qimen-skin="jade"] nav a[class*="bg-[var(--qm-primary)]"] { color:#102019; }
-[data-qimen-skin="jade"] nav button[class*="bg-[var(--qm-secondary)]"] { color:#102019; }

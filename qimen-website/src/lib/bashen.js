@@ -1,7 +1,4 @@
-// 鍏鍔熻兘宸插悎骞跺埌 qimen.js
+// 八神排布逻辑已统一由时家奇门引擎处理
 export function distributeBaShen() {
-  return {};
+  return {}
 }
-
-
-

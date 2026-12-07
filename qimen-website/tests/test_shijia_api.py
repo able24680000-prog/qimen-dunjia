@@ -27,8 +27,6 @@ class ApiTest(unittest.TestCase):
         for change in ({'time': '2026-02-30 12:00'}, {'category': '终身局'}, {'question': ''}, {'firstMover': 'anything'}, {'time': '1800-01-01 12:00'}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 run_analysis({**BASE, **change})
-if __name__ == '__main__':
-    unittest.main()
 
 class ExpandedApiTest(unittest.TestCase):
     def test_lifetime_without_hour_stops(self):
@@ -117,3 +115,83 @@ class UnifiedPageTest(unittest.TestCase):
         from pan_engine import gate_wuxing as pan_gate_wuxing
         self.assertEqual(gate_wuxing['生门'], '土')
         self.assertEqual(pan_gate_wuxing['生门'], '土')
+    def test_disabled_true_solar_omits_longitude_warning(self):
+        result = run_analysis(BASE)
+        self.assertIn('未做真太阳时校正', result['timeConvention'])
+        self.assertNotIn('默认经度', result['report'])
+    def test_manual_chinese_ju_parses_number(self):
+        from calendar_util import auto_pan
+        _, info = auto_pan(BASE['time'], use_true_solar=False, ju='阴遁二局')
+        self.assertEqual(info['ju_name'], '阴遁二局')
+        self.assertEqual(info['ju'], 2)
+    def test_cells_carry_keying_and_structured_package(self):
+        result = run_analysis(BASE)
+        center = next(c for c in result['cells'] if c['palace'] == 5)
+        outer = next(c for c in result['cells'] if c['palace'] == 3)
+        self.assertIn('中宫寄', center['summary'])
+        self.assertTrue(outer['keying'])
+        self.assertIn(outer['innerOuter'], ('内盘', '外盘'))
+        self.assertIn('tendency', result['structured'])
+        self.assertIn('eye', result['structured'])
+
+
+class VerdictNarrativeTest(unittest.TestCase):
+    def test_time_only_chart_returns_complete_verdict(self):
+        result = run_analysis({'mode': 'chart', 'time': '2026-06-22 14:30'})
+        self.assertIn('verdict', result)
+        v = result['verdict']
+        self.assertEqual(v['tag'], '综合时局推演')
+        self.assertTrue(v['conclusion'])
+        self.assertGreaterEqual(len(v['grounds']), 3)
+        self.assertEqual(len(v['actions']), 3)
+
+    def test_marriage_dual_birth_year_conversion_and_switch(self):
+        r1 = run_analysis({
+            'mode': 'event',
+            'time': '2026-06-22 14:30',
+            'category': '婚姻',
+            'question': '目前未婚，在与异性交往，这段感情怎么样？',
+            'outcome': '关系明朗推进',
+            'yearLife': '1997',
+            'gender': '女',
+        })
+        self.assertEqual(r1['verdict']['yearLifeInfo']['self']['gz'], '丁丑')
+        r2 = run_analysis({
+            'mode': 'event',
+            'time': '2026-06-22 14:30',
+            'category': '婚姻',
+            'question': '能不能结婚？',
+            'outcome': '顺利结婚',
+            'yearLife': '1999',
+            'targetYearLife': '1964',
+            'gender': '女',
+        })
+        self.assertEqual(r2['verdict']['yearLifeInfo']['self']['gz'], '己卯')
+        self.assertEqual(r2['verdict']['yearLifeInfo']['target']['gz'], '甲辰')
+        self.assertEqual(r2['verdict']['yearLifeInfo']['target']['stem'], '壬')
+        self.assertEqual(len(r2['verdict']['grounds']), 4)
+
+    def test_health_and_finance_verdicts(self):
+        health = run_analysis({
+            'mode': 'event',
+            'time': '2009-05-25 19:26',
+            'category': '健康',
+            'question': '奶奶病情状态怎么样？',
+            'outcome': '体征平稳',
+        })
+        self.assertEqual(health['verdict']['tag'], '问身心健康')
+        self.assertIn('天芮', ''.join(b for g in health['verdict']['grounds'] for b in g['bullets']))
+        fin = run_analysis(BASE)
+        self.assertEqual(fin['verdict']['tag'], '问财运投资')
+        self.assertIn('生门', ''.join(b for g in fin['verdict']['grounds'] for b in g['bullets']))
+
+    def test_invalid_birth_year_rejected(self):
+        for bad in ('1850', '甲卯'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                run_analysis({'mode': 'chart', 'time': '2026-06-22 14:30', 'yearLife': bad})
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+

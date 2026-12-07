@@ -5,11 +5,15 @@ from http.server import BaseHTTPRequestHandler
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), 'qimen_engine'))
 from calendar_util import auto_pan
 from workflow import event, lifetime, chart_header
-from analyze import CATEGORY_SHEN, format_package, analyze
+from analyze import (
+    CATEGORY_SHEN, GOD_ORIENT, INNER_PALACES, ORGAN, STAR_ORIENT,
+    analyze, detect, format_package, gate_palace_relation,
+)
 from pan_engine import pan
 from event_scope import resolve_scope
 from chart_review import compare_chart, snapshot
 from original_cases import retrieve, safe_title, safe_point, safe_note
+from verdict_narrative import build_verdict, parse_year_life
 
 MAX_BYTES = 32768
 
@@ -43,11 +47,79 @@ def _calendar(data):
 
 def _cells(chart):
     snap = snapshot(chart, chart_header(chart, {'ju_name': ''}))['九宫']
+    det = detect(chart)
+    inner_set = INNER_PALACES.get(bool(chart['yg']), {1, 8, 3, 4})
     name_by_id = {1:'坎1',2:'坤2',3:'震3',4:'巽4',5:'中5',6:'乾6',7:'兑7',8:'艮8',9:'离9'}
-    return [dict(palace=p, star=snap[name_by_id[p]]['星'], gate=snap[name_by_id[p]]['门'],
-                 god=snap[name_by_id[p]]['神'], heaven=snap[name_by_id[p]]['天盘'],
-                 earth=snap[name_by_id[p]]['地盘'], void=snap[name_by_id[p]]['空'],
-                 horse=snap[name_by_id[p]]['马']) for p in (4,9,2,3,5,7,8,1,6)]
+    role_pairs = [
+        ('值符', chart.get('zf_pal')),
+        ('值使', chart.get('zs')),
+        ('日干', chart.get('rg_tp') or chart.get('rg')),
+        ('时干', chart.get('sg_tp') or chart.get('sg')),
+        ('年干', chart.get('yg_tp') or chart.get('yg_pal')),
+        ('月干', chart.get('mg_tp') or chart.get('mg_pal')),
+    ]
+    out = []
+    for p in (4, 9, 2, 3, 5, 7, 8, 1, 6):
+        cell_snap = snap[name_by_id[p]]
+        star = cell_snap['星']
+        gate = cell_snap['门']
+        god = cell_snap['神']
+        keying_rows = det['keying'].get(name_by_id[p], {}).get('逐干', [])
+        men_rel = gate_palace_relation(gate, p) if gate and p != 5 else ''
+        roles = [label for label, pal in role_pairs if pal == p]
+        star_norm = '天芮' if star == '芮禽' else star
+        if p == 5:
+            summary = '中宫寄艮八' if chart['yg'] else '中宫寄坤二'
+            grade = '中'
+        elif keying_rows:
+            first = keying_rows[0]
+            grade = first.get('吉凶', '平')
+            summary = f"{first['格局']} · {grade}" if grade and grade != '待核' else first['格局']
+        else:
+            summary = '常规参看'
+            grade = '平'
+        out.append(dict(
+            palace=p,
+            star=star,
+            gate=gate,
+            god=god,
+            heaven=cell_snap['天盘'],
+            earth=cell_snap['地盘'],
+            void=cell_snap['空'],
+            horse=cell_snap['马'],
+            innerOuter='' if p == 5 else ('内盘' if p in inner_set else '外盘'),
+            menRelation=men_rel,
+            keying=keying_rows,
+            jixing=any(r.get('击刑') for r in keying_rows),
+            rumu=any(r.get('墓库候选') for r in keying_rows),
+            menpo=(men_rel == '门迫'),
+            fuyin=bool(det['star_fuyin'] or det['gate_fuyin']) if p != 5 else False,
+            fanyin=bool(det['star_fanyin'] or det['gate_fanyin']) if p != 5 else False,
+            roles=roles,
+            starOrient=STAR_ORIENT.get(star_norm, ''),
+            godOrient=GOD_ORIENT.get(god, ''),
+            organ=ORGAN.get(p, ''),
+            summary=summary,
+            grade=grade,
+        ))
+    return out
+
+def _structured(pkg):
+    det = pkg.get('detect', {})
+    return {
+        'tendency': pkg.get('tendency'),
+        'eye': pkg.get('eye'),
+        'symbols': pkg.get('symbols', {}),
+        'yingqi': pkg.get('yingqi', {}),
+        'wangshuai': pkg.get('wangshuai', {}),
+        'strategy': pkg.get('strategy', {}),
+        'zhishiQuality': det.get('zhishi_quality'),
+        'veto': det.get('veto', []),
+        'fuyinType': det.get('fuyin_type'),
+        'fanyinType': det.get('fanyin_type'),
+        'rgSgRel': det.get('rg_sg_rel', ''),
+        'locate': pkg.get('locate', {}).get('shen', {}) if pkg.get('locate') else {},
+    }
 
 def _time_note(opts):
     return ('北京时间，已按输入经度校正真太阳时' if opts['use_true_solar'] else '北京时间，未做真太阳时校正') + ('；23点换日' if opts['zi_mode']=='change' else '；0点换日')
@@ -65,11 +137,26 @@ def run_analysis(data):
         return {'mode':'cases', 'status':got.get('状态'), 'basis':got.get('检索依据',''), 'items':[
             {'id':r['id'],'title':safe_title(r),'point':safe_point(r),'note':safe_note(r),'basis':r.get('检索依据',''),'tags':r.get('tech',[])} for r in got.get('书例',[])]}
     opts = _calendar(data)
+    year_life_raw = _text(data, 'yearLife', maximum=24) or None
+    target_year_life_raw = _text(data, 'targetYearLife', maximum=24) or None
+    parsed_self_yl = parse_year_life(year_life_raw) if year_life_raw else None
+    if target_year_life_raw:
+        parse_year_life(target_year_life_raw)
+    gender = data.get('gender') or None
+    if gender not in (None, '男', '女'): raise ValueError('性别选项无效。')
     if mode == 'chart':
         stamp = _stamp(data.get('time', ''))
         chart, info = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成有效盘面。')
-        return {'mode':'chart', 'version':'时家奇门 v2.6', 'header':chart_header(chart,info), 'cells':_cells(chart), 'timeConvention':_time_note(opts)}
+        verdict = build_verdict(
+            chart,
+            category=None,
+            question='',
+            year_life_raw=year_life_raw,
+            target_year_life_raw=target_year_life_raw,
+            gender=gender,
+        )
+        return {'mode':'chart', 'version':'时家奇门 v2.6', 'header':chart_header(chart,info), 'cells':_cells(chart), 'timeConvention':_time_note(opts), 'verdict':verdict}
     if mode == 'compare':
         stamp = _stamp(data.get('time',''))
         source = data.get('sourcePalace'); targets = data.get('targetPalaces')
@@ -94,12 +181,10 @@ def run_analysis(data):
         if order not in ('九宫数序','地理顺时针'): raise ValueError('宫序无效。')
         compare = data.get('compareOrder', False)
         if not isinstance(compare,bool): raise ValueError('宫序比较选项无效。')
-        gender = data.get('gender') or None
-        if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
         alt = ('地理顺时针' if order == '九宫数序' else '九宫数序') if compare else None
         result = lifetime(birth, order=order, compare_order=alt, gender=gender, **opts)
         if '分析' not in result: return {'mode':'lifetime','status':result}
-        chart, _ = auto_pan(birth, **opts)
+        chart = result['盘面']
         focus = data.get('focus') or ''
         if focus and focus not in ('事业官运','求财','婚姻','健康'): raise ValueError('专项类别无效。')
         focus_report = format_package(analyze(chart, focus, gender=gender, year_life=chart['ygz'])) if focus else ''
@@ -114,9 +199,7 @@ def run_analysis(data):
     question, outcome = _text(data,'question',True), _text(data,'outcome',True)
     horizon, urgency, mover = _text(data,'horizon',maximum=80), data.get('urgency','待核'), data.get('firstMover','待核')
     if urgency not in ('急','缓','待核') or mover not in ('本人','对方','双方未动','同动','待核'): raise ValueError('急缓或行动顺序无效。')
-    gender = data.get('gender') or None
-    if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
-    year_life = _text(data,'yearLife',maximum=2) or None
+    year_life = parsed_self_yl['gz'] if parsed_self_yl else None
     topic = _text(data,'topic',maximum=30) or None
     primary = _text(data,'primary',maximum=30) or None
     stage = _text(data,'stage',maximum=80) or None
@@ -141,11 +224,21 @@ def run_analysis(data):
         time_note = '手工四柱和局式；节气、真太阳时与换日须由输入者核对'
     else:
         package = event(stamp,category,question,outcome,**kwargs)
-        chart, _ = auto_pan(stamp, **opts)
-        if chart is None: raise ValueError('无法生成有效盘面。')
+        chart = package['盘面']
         time_note = _time_note(opts)
+    verdict = build_verdict(
+        chart,
+        category=category,
+        question=question,
+        pkg=package['分析'],
+        year_life_raw=year_life_raw,
+        target_year_life_raw=target_year_life_raw,
+        gender=gender,
+    )
     return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note, 'header':package['盘头'],
             'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
+            'structured':_structured(package['分析']),
+            'verdict':verdict,
             'cases':package.get('书例参照'),'report':format_package(package['分析'])}
 
 class handler(BaseHTTPRequestHandler):
