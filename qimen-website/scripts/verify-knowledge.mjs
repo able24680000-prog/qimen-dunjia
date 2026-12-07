@@ -88,9 +88,19 @@ for (const required of [
   if (!pageSource.includes(required)) fail(`Knowledge.jsx missing required marker: ${required}`)
 }
 
-const divinationSource = fs.readFileSync(divinationPagePath, 'utf8')
+const divinationModuleDir = path.join(root, 'src', 'components', 'divination')
+const divinationSources = [fs.readFileSync(divinationPagePath, 'utf8')]
+if (fs.existsSync(divinationModuleDir)) {
+  for (const name of fs.readdirSync(divinationModuleDir)) {
+    if (name.endsWith('.js') || name.endsWith('.jsx')) {
+      divinationSources.push(fs.readFileSync(path.join(divinationModuleDir, name), 'utf8'))
+    }
+  }
+}
+const divinationSource = divinationSources.join('\n')
 for (const required of [
-  "import { Link, useSearchParams } from 'react-router-dom'",
+  "import { useSearchParams } from 'react-router-dom'",
+  "import { Link } from 'react-router-dom'",
   'KNOWLEDGE_QUERY_BY_LABEL',
   'KNOWLEDGE_QUERY_BY_GEJU_TYPE',
   'buildKnowledgeLinks',
