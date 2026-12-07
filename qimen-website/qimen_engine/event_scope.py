@@ -51,7 +51,7 @@ QUESTION_RULES = {
         '宠物走失': QuestionRule(('宠物','猫','狗','鹦鹉'), '时干',
                                ('六合','日干','杜门','庚'), ('时干','六合'),
                                '沿用包内走失条目的两个候选，以时干代表所问宠物并以六合备验。'),
-        '物品遗失': QuestionRule(('丢了','遗失','失物','钥匙','证件','钱包','手机'), '时干',
+        '物品遗失': QuestionRule(('丢了','丢失','遗失','失物','钥匙','证件','钱包','手机','发票','身份证'), '时干',
                                ('日干','杜门','庚'), ('时干',),
                                '时干作为所寻事物的工作用神，杜门、庚只作辅助候选。'),
     },
@@ -120,6 +120,27 @@ QUESTION_RULES = {
 }
 
 
+# Match only explicit topic cues. Conflicting or generic questions need a user choice.
+_CATEGORY_CUES = {
+    '事业官运': ('求职', '面试', '录用', '入职', '跳槽', '升职', '晋升', '职称', '转岗'),
+    '求财': ('回款', '收款', '尾款', '应收', '催款', '欠款', '到账', '盈利', '利润', '放款', '借贷'),
+    '婚姻': ('复合', '结婚', '领证', '分手', '求婚', '相亲'),
+    '健康': ('病情', '康复', '体检', '确诊', '手术', '就医'),
+    '考试': ('考试', '考研', '高考', '成绩', '分数线'),
+    '官司': ('诉讼', '起诉', '开庭', '胜诉', '仲裁', '判决'),
+    '出行': ('出行', '出差', '旅行', '航班', '高铁'),
+    '走失': ('走失', '走丢', '丢失', '遗失', '失踪'),
+    '择吉': ('择日', '择吉', '吉日', '选日子'),
+    '天气': ('下雨', '降雨', '暴雨', '天气', '刮风'),
+    '风水阳宅': ('阳宅', '住宅风水', '家宅风水'),
+    '风水阴宅': ('阴宅', '祖坟', '迁坟', '墓地风水'),
+}
+
+def infer_event_category(question):
+    matches = [category for category, words in _CATEGORY_CUES.items() if any(word in question for word in words)]
+    return matches[0] if len(matches) == 1 else None
+
+
 def resolve_scope(category, question, outcome, *, topic=None, parties=None, roles=None,
                   first_mover=None, urgency=None, stage=None, horizon=None, primary=None):
     rules = QUESTION_RULES.get(category, {})
@@ -131,6 +152,8 @@ def resolve_scope(category, question, outcome, *, topic=None, parties=None, role
     rule = rules.get(chosen)
     symbols = list(dict.fromkeys([rule.primary, *rule.support, '值使'])) if rule else [
         *dict.fromkeys([*CATEGORY_SHEN[category], '值使'])]
+    if category == '走失' and chosen == '物品遗失' and any(word in question for word in ('证件','身份证','发票','票据')):
+        symbols = list(dict.fromkeys([*symbols, '景门']))
     if primary is not None and primary not in symbols:
         raise ValueError('主用神须来自本题已定位的用神：' + '、'.join(symbols))
     main = primary or (rule.primary if rule else symbols[0] if len(hits) < 2 or topic == '通用' else None)

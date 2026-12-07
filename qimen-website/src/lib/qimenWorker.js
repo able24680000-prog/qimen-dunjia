@@ -40,7 +40,9 @@ async function start() {
 let queue = Promise.resolve()
 
 self.onmessage = ({ data }) => {
+  const { id } = data
   queue = queue.then(async () => {
+    let py
     try {
       if (!ready) {
         ready = start().catch((error) => {

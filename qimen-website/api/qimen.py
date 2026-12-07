@@ -10,8 +10,9 @@ from analyze import (
     analyze, detect, format_package, gate_palace_relation,
 )
 from pan_engine import pan
-from event_scope import resolve_scope
+from event_scope import resolve_scope, infer_event_category
 from chart_review import compare_chart, snapshot
+from prediction_conclusion import question_window, render_conclusion
 from original_cases import retrieve, safe_title, safe_point, safe_note
 from verdict_narrative import build_verdict, parse_year_life
 
@@ -21,7 +22,7 @@ def _text(data, name, required=False, maximum=200):
     value = data.get(name, '')
     if not isinstance(value, str) or len(value) > maximum: raise ValueError(f'{name}格式不正确或过长。')
     value = value.strip()
-    if required and not value: raise ValueError('请填写所问事项和可观察结果。')
+    if required and not value: raise ValueError('请填写所问事项。')
     return value
 
 def _stamp(value, date_only=False):
@@ -174,7 +175,8 @@ def run_analysis(data):
         if not isinstance(transcription, dict): raise ValueError('请先提供人工转录的盘面。')
         chart, info = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成核对盘。')
-        return {'mode':'review','review':compare_chart(transcription, snapshot(chart, chart_header(chart,info))), 'timeConvention':_time_note(opts)}
+        header = chart_header(chart,info)
+        return {'mode':'review','header':header,'review':compare_chart(transcription, snapshot(chart, header)), 'timeConvention':_time_note(opts)}
     if mode == 'lifetime':
         birth = _stamp(data.get('birth',''), True)
         order = data.get('order','九宫数序')
@@ -194,9 +196,13 @@ def run_analysis(data):
                 'focus':focus, 'focusReport':focus_report}
     if mode not in ('event', 'manual'): raise ValueError('分析模式无效。')
     stamp = _stamp(data.get('time','')) if mode == 'event' else None
-    category = data.get('category')
+    question, outcome = _text(data,'question',True), _text(data,'outcome')
+    requested_category = data.get('category')
+    auto_category = requested_category is None or requested_category == ''
+    category = infer_event_category(question) if auto_category else requested_category
+    if auto_category and category is None:
+        raise ValueError('暂时无法确定问的哪一类，请在问题旁选择事项类别，再点预测。')
     if not isinstance(category,str) or category not in CATEGORY_SHEN or category=='终身局': raise ValueError('请选择支持的事件类别。')
-    question, outcome = _text(data,'question',True), _text(data,'outcome',True)
     horizon, urgency, mover = _text(data,'horizon',maximum=80), data.get('urgency','待核'), data.get('firstMover','待核')
     if urgency not in ('急','缓','待核') or mover not in ('本人','对方','双方未动','同动','待核'): raise ValueError('急缓或行动顺序无效。')
     year_life = parsed_self_yl['gz'] if parsed_self_yl else None

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { runQimen } from '../src/lib/browserEngine.js'
+import { calendarBoundaryNotes } from '../src/lib/calendarBoundary.js'
+import {
+  appendCasebookRecord, readCasebook, clearCasebook, CASEBOOK_KEY, CASEBOOK_CHANGED,
+} from '../src/lib/casebookStorage.js'
+
+test('worker startup failures reject pending requests and the next request starts a fresh worker', async (t) => {
+  const instances = []
+  t.mock.method(globalThis, 'setTimeout', () => 0)
+  const original = globalThis.Worker
+  globalThis.Worker = class FakeWorker {
+    constructor() { instances.push(this) }
+    postMessage(data) { this.input = data }
+    terminate() { this.terminated = true }
+  }
+  try {
+    const first = runQimen({ mode: 'chart', time: '2024-02-04 16:26' })
+    const second = runQimen({ mode: 'chart', time: '2024-02-04 17:00' })
+    const failure = Promise.allSettled([first, second])
+    instances[0].onmessage({ data: { id: 1, restart: true, error: '计算组件没能加载' } })
+    assert.deepEqual((await failure).map(row => row.reason.message), ['计算组件没能加载', '计算组件没能加载'])
+    assert.equal(instances[0].terminated, true)
+    const retry = runQimen({ mode: 'chart', time: '2024-02-04 16:26' })
+    assert.equal(instances[1].input.input.time, '2024-02-04 16:26')
+    const id = instances[1].input.id
+    instances[0].onmessage({data:{id, result:'stale'}})
+    instances[1].onmessage({data:{id, result:{mode:'chart'}}})
+    assert.deepEqual(await retry, {mode:'chart'})
+  } finally {
+    instances[1]?.onerror?.()
+    if (original) globalThis.Worker = original
+    else delete globalThis.Worker
+  }
+})
+
+test('casebook appends latest records, signals changes and clears only the current store', () => {
+  const storage = new Map([['qimen-review-records-v1', 'legacy']])
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const previousWindow = globalThis.window
+  const events = new EventTarget()
+  let changes = 0
+  events.addEventListener(CASEBOOK_CHANGED, () => { changes += 1 })
+  Object.defineProperty(globalThis, 'localStorage', { configurable:true, value:{
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key,value) => storage.set(key,value),
+    removeItem: key => storage.delete(key),
+  } })
+  globalThis.window = events
+  try {
+    appendCasebookRecord({id:'a'})
+    appendCasebookRecord({id:'b'})
+    assert.deepEqual(readCasebook().map(row => row.id), ['b', 'a'])
+    clearCasebook()
+    assert.equal(changes, 3)
+    assert.equal(storage.has(CASEBOOK_KEY), false)
+    assert.equal(storage.get('qimen-review-records-v1'), 'legacy')
+    storage.set(CASEBOOK_KEY, '{"broken":true}')
+    assert.throws(() => appendCasebookRecord({id:'c'}), /Invalid casebook/)
+    assert.equal(storage.get(CASEBOOK_KEY), '{"broken":true}')
+  } finally {
+    if (original) Object.defineProperty(globalThis,'localStorage',original)
+    else delete globalThis.localStorage
+    if (previousWindow) globalThis.window = previousWindow
+    else delete globalThis.window
+  }
+})
+
+test('calendar warnings only copy applicable, distinct notes and tolerate old payloads', () => {
+  const solar = '接近立春交节（约15分钟内）；须核实交节时刻并对照两侧候选盘。'
+  const hour = '距时辰边界约五分钟以内；时刻来源不精确时须对照两侧候选盘。'
+  assert.deepEqual(calendarBoundaryNotes({ input_notes: [solar, 123, null, hour, solar, '城市未匹配'] }), [solar, hour])
+  assert.deepEqual(calendarBoundaryNotes(undefined), [])
+  assert.deepEqual(calendarBoundaryNotes({ input_notes: solar }), [])
+})
