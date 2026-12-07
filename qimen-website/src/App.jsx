@@ -5,6 +5,7 @@ import Navbar from './components/Navbar'
 import { SKIN_OPTIONS } from './lib/constants'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const HomeConcept = lazy(() => import('./pages/HomeConcept'))
 const HomeV2 = lazy(() => import('./pages/home-v2/HomeV2'))
@@ -126,22 +127,24 @@ export default function App() {
       <ScrollToTop />
       {!isStandaloneConcept && <Navbar skin={skin} onSkinChange={setSkin} />}
       <main className={isFramedHome ? 'min-h-0 flex-1' : 'flex-1'}>
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="/" element={<Home skin={skin} />} />
-            <Route path="/home-concept" element={<HomeConcept />} />
-            <Route path="/home-v2" element={<HomeV2 />} />
-            <Route path="/divination" element={<Divination />} />
-            <Route path="/shijia" element={<Navigate to="/divination" replace />} />
-            <Route path="/knowledge" element={<Knowledge />} />
-            <Route path="/knowledge/:sectionId" element={<Knowledge />} />
-            <Route path="/knowledge/course/:courseId" element={<Knowledge />} />
-            <Route path="/cases" element={<Cases />} />
-            <Route path="/cases/:caseId" element={<Cases />} />
-            <Route path="/about" element={<About />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <ErrorBoundary key={location.pathname}>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="/" element={<Home skin={skin} />} />
+              {import.meta.env.DEV && <Route path="/home-concept" element={<HomeConcept />} />}
+              {import.meta.env.DEV && <Route path="/home-v2" element={<HomeV2 />} />}
+              <Route path="/divination" element={<Divination />} />
+              <Route path="/shijia" element={<Navigate to="/divination" replace />} />
+              <Route path="/knowledge" element={<Knowledge />} />
+              <Route path="/knowledge/:sectionId" element={<Knowledge />} />
+              <Route path="/knowledge/course/:courseId" element={<Knowledge />} />
+              <Route path="/cases" element={<Cases />} />
+              <Route path="/cases/:caseId" element={<Cases />} />
+              <Route path="/about" element={<About />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
       {!isStandaloneConcept && !isFramedHome && <Footer />}
     </div>

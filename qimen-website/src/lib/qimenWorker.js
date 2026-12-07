@@ -1,9 +1,29 @@
+const PYODIDE_CDN_BASES = [
+  'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/',
+  'https://fastly.jsdelivr.net/pyodide/v0.27.7/full/',
+  'https://gcore.jsdelivr.net/pyodide/v0.27.7/full/',
+]
+
+async function bootPyodide() {
+  let lastError
+  for (const indexURL of PYODIDE_CDN_BASES) {
+    try {
+      const { loadPyodide } = await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)
+      const py = await loadPyodide({ indexURL })
+      await py.loadPackage('sqlite3')
+      return py
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError || new Error('Pyodide CDN 不可达')
+}
+
 let ready
 async function start() {
-  const root = new URL('/', self.location.href)
-  const { loadPyodide } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.mjs')
-  const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/' })
-  await py.loadPackage('sqlite3')
+  const basePath = import.meta.env?.BASE_URL || '/'
+  const root = new URL(basePath, self.location.origin)
+  const py = await bootPyodide()
   py.FS.mkdirTree('/project/qimen_engine')
   py.FS.mkdirTree('/project/api')
   const names = ['analyze.py','pan_engine.py','calendar_util.py','workflow.py','event_scope.py','prediction_conclusion.py','verdict_narrative.py','chart_review.py','original_cases.py','shenqi_cases.sqlite']
