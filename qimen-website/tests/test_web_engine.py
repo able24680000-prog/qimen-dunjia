@@ -147,6 +147,24 @@ class BrowserEngineTest(unittest.TestCase):
         self.assertIn("代问", unclear["verdict"]["conclusion"])
         self.assertEqual(unclear["verdict"]["window"], "此时不定应期。")
 
+    def test_ordinary_weather_gets_a_reading_but_not_a_forecast(self):
+        base = {"mode": "event", "presentation": "conclusion", "category": "天气"}
+        screenshot, edge, warning, stops, mixed = browser_results([
+            {**base, "time": "2026-12-07 11:45", "question": "明天天气怎么样"},
+            {**base, "time": "2026-12-07 11:01", "question": "明天天气怎么样"},
+            {**base, "time": "2026-12-07 11:45", "question": "明天有暴雨预警吗？"},
+            {**base, "time": "2026-12-07 11:45", "question": "明天的雨会不会停"},
+            {**base, "time": "2026-07-15 12:30", "question": "明天晴还是下雨？"},
+        ])
+        self.assertEqual(screenshot["verdict"]["title"], "盘面偏阴，带雨意")
+        self.assertIn("明天", screenshot["verdict"]["window"])
+        self.assertIn("非气象预报", screenshot["verdict"]["certainty"])
+        self.assertNotIn("report", screenshot)
+        self.assertEqual(edge["verdict"]["title"], "晴雨先待核")
+        self.assertIn("暴雨", warning["verdict"]["title"])
+        self.assertIn("雨势未见明显转弱", stops["verdict"]["title"])
+        self.assertEqual(mixed["verdict"]["title"], "晴雨暂不明")
+
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (
             ("2026-06-16 12:00", ("芒种", "阳遁九局", ["天冲", "震3"], ["伤门", "震3"])),
