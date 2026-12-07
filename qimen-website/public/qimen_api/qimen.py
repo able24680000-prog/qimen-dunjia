@@ -7,7 +7,7 @@ from calendar_util import auto_pan
 from workflow import event, lifetime, chart_header
 from analyze import CATEGORY_SHEN, format_package, analyze
 from pan_engine import pan
-from event_scope import resolve_scope
+from event_scope import resolve_scope, infer_event_category
 from chart_review import compare_chart, snapshot
 from original_cases import retrieve, safe_title, safe_point, safe_note
 
@@ -17,7 +17,7 @@ def _text(data, name, required=False, maximum=200):
     value = data.get(name, '')
     if not isinstance(value, str) or len(value) > maximum: raise ValueError(f'{name}格式不正确或过长。')
     value = value.strip()
-    if required and not value: raise ValueError('请填写所问事项和可观察结果。')
+    if required and not value: raise ValueError('请填写所问事项。')
     return value
 
 def _stamp(value, date_only=False):
@@ -110,9 +110,13 @@ def run_analysis(data):
                 'focus':focus, 'focusReport':focus_report}
     if mode not in ('event', 'manual'): raise ValueError('分析模式无效。')
     stamp = _stamp(data.get('time','')) if mode == 'event' else None
-    category = data.get('category')
+    question, outcome = _text(data,'question',True), _text(data,'outcome')
+    requested_category = data.get('category')
+    auto_category = requested_category is None or requested_category == ''
+    category = infer_event_category(question) if auto_category else requested_category
+    if auto_category and category is None:
+        raise ValueError('暂时无法确定问的哪一类，请在问题旁选择事项类别，再点预测。')
     if not isinstance(category,str) or category not in CATEGORY_SHEN or category=='终身局': raise ValueError('请选择支持的事件类别。')
-    question, outcome = _text(data,'question',True), _text(data,'outcome',True)
     horizon, urgency, mover = _text(data,'horizon',maximum=80), data.get('urgency','待核'), data.get('firstMover','待核')
     if urgency not in ('急','缓','待核') or mover not in ('本人','对方','双方未动','同动','待核'): raise ValueError('急缓或行动顺序无效。')
     gender = data.get('gender') or None
@@ -141,12 +145,12 @@ def run_analysis(data):
                  '分析':analysis, '书例参照':case_info, '期限提示': '' if horizon else '未提供观察期限，应期只给候选线索。'}
         time_note = '手工四柱和局式；节气、真太阳时与换日须由输入者核对'
     else:
-        package = event(stamp,category,question,outcome,**kwargs)
+        package = event(stamp,category,question,outcome,allow_missing_outcome=True,**kwargs)
         chart, _ = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成有效盘面。')
         time_note = _time_note(opts)
     return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note, 'header':package['盘头'],
-            'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
+            'category':category,'categoryInferred':auto_category,'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
             'cases':package.get('书例参照'),'report':format_package(package['分析'])}
 
 class handler(BaseHTTPRequestHandler):

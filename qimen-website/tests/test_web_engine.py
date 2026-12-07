@@ -94,6 +94,29 @@ class BrowserEngineTest(unittest.TestCase):
                          ("大雪", "庚子", "阴遁七局"))
         self.assertTrue(any(note.startswith("接近大雪交节") for note in near["input_notes"]))
 
+    def test_direct_prediction_without_optional_fields(self):
+        base = {"mode": "event", "time": "2024-02-04 16:26"}
+        inferred, selected, detailed = browser_results([
+            {**base, "question": "这笔合同的尾款，本月能收到吗？"},
+            {**base, "question": "这件事能不能成？", "category": "事业官运"},
+            {**base, "question": "尾款什么时候到账？", "category": "求财",
+             "outcome": "收到尾款", "horizon": "月底前", "urgency": "急", "firstMover": "本人"},
+        ])
+        self.assertEqual((inferred["category"], inferred["categoryInferred"]), ("求财", True))
+        self.assertEqual(inferred["scope"]["观察结果"], "")
+        self.assertTrue(inferred["report"])
+        self.assertEqual((selected["category"], selected["categoryInferred"]), ("事业官运", False))
+        self.assertEqual(detailed["scope"]["观察结果"], "收到尾款")
+        self.assertEqual(detailed["scope"]["观察期限"], "月底前")
+        self.assertEqual(detailed["scope"]["行动顺序"], "本人")
+
+    def test_category_is_not_guessed_for_generic_or_conflicting_question(self):
+        for question in ("这件事能成吗？", "尾款能到账、面试也能通过吗？"):
+            with self.subTest(question=question):
+                with self.assertRaises(subprocess.CalledProcessError) as error:
+                    browser_results([{"mode": "event", "time": "2024-02-04 16:26", "question": question}])
+                self.assertIn("暂时无法确定问的哪一类", error.exception.stderr)
+
     def test_yang_and_yin_charts_and_nine_palaces(self):
         for stamp, expected in (
             ("2026-06-16 12:00", ("芒种", "阳遁九局", ["天冲", "震3"], ["伤门", "震3"])),

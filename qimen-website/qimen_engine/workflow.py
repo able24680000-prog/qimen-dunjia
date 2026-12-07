@@ -19,13 +19,13 @@ def chart_header(d, info):
 
 def event(stamp, category, question, outcome, *, parties=None, year_life=None, gender=None,
           topic=None, roles=None, first_mover=None, urgency=None, stage=None, horizon=None,
-          primary=None, screenshot=None, case_refs=False, **calendar):
+          primary=None, screenshot=None, case_refs=False, allow_missing_outcome=False, **calendar):
     """outcome 是可观察的事件，例如收到签章合同。
     case_refs=True 时附『书例参照』：同类《神奇之门》书例的断法范本，仅供校准用神与读象，
     不得直接套用其结局；当前盘结论一律以 analyze 数据包为准。"""
     if category not in CATEGORY_SHEN or category == '终身局':
         raise ValueError('请选事件类别：' + '、'.join(k for k in CATEGORY_SHEN if k != '终身局'))
-    if not question.strip() or not outcome.strip():
+    if not question.strip() or (not outcome.strip() and not allow_missing_outcome):
         raise ValueError('先写所问事项和可观察的结果')
     scope = resolve_scope(category, question, outcome, topic=topic, parties=parties,
                           roles=roles, first_mover=first_mover, urgency=urgency,

@@ -40,7 +40,7 @@ const QIJU_OPTIONS = [
 ]
 
 const PURPOSE_OPTIONS = [
-  { value: '综合', label: '综合分析' },
+  { value: '综合', label: '自动识别' },
   { value: '事业', label: '事业运' },
   { value: '财运', label: '财运' },
   { value: '婚姻', label: '婚姻感情' },
@@ -160,12 +160,6 @@ function assessQuestionQuality(question) {
   const missing = QUESTION_QUALITY_RULES.filter((item) => !checks[item.key]).map((item) => item.label)
   const level = score >= 4 ? '可复盘' : score >= 3 ? '可用' : score >= 2 ? '偏散' : '需重写'
   return { score, total: QUESTION_QUALITY_RULES.length, checks, missing, level }
-}
-
-function buildQuestionRewriteHint(question) {
-  const quality = assessQuestionQuality(question)
-  if (quality.score >= 4) return '这个问题已经适合排盘和复盘。'
-  return '建议补齐：' + quality.missing.join('、') + '。可改成“本周是否适合主动联系某客户推进合同，并以对方是否确认下一步为验证？”'
 }
 
 function loadReviewRecords() {
@@ -365,6 +359,8 @@ function TimeSelector({ onSubmit, loading, initialQuestion = '' }) {
   const [purpose, setPurpose] = useState('综合')
   const [question, setQuestion] = useState(() => initialQuestion)
   const [birthYear, setBirthYear] = useState('')
+  const questionInput = useRef(null)
+  const [questionError, setQuestionError] = useState(false)
   const [outcome, setOutcome] = useState('')
   const [ziHour, setZiHour] = useState(() => beijingClock().getHours() === 23 ? 23 : 0)
   const [exactTime, setExactTime] = useState(() => stamp(beijingClock()).slice(11))
@@ -400,11 +396,15 @@ const handleUseCurrentTime = useCallback(() => {
     setShiChenIndex(getShiChenIndex(now))
     setZiHour(now.getHours() === 23 ? 23 : 0)
     setExactTime(stamp(now).slice(11))
-    const questionText = question.trim()
-    onSubmit(now, { method, qijuMethod, manual, manualGanzhi, purpose, question: questionText, yearLife: birthYear.trim(), outcome, horizon, urgency, firstMover, trueSolar, longitude, ziMode, manualJu, gender, topic, primary, stage, asker, subject })
-  }, [method, qijuMethod, purpose, question, birthYear, manual, manualGanzhi, ziHour, exactTime, outcome, horizon, urgency, firstMover, trueSolar, longitude, ziMode, manualJu, gender, topic, primary, stage, asker, subject, onSubmit])
+  }, [])
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback((action) => {
+    if (action === 'predict' && !question.trim()) {
+      questionInput.current?.focus()
+      setQuestionError(true)
+      return
+    }
+    setQuestionError(false)
     let date
 
     if (calendarType === 'solar') {
@@ -436,9 +436,9 @@ const handleUseCurrentTime = useCallback(() => {
     }
 
     if (!exactTime || !/^\d{2}:\d{2}$/.test(exactTime)) { alert('请选择有效时间'); return }
-    const questionText = question.trim()
+    const questionText = action === 'predict' ? question.trim() : ''
 
-    onSubmit(date, { method, qijuMethod, manual, manualGanzhi, purpose, question: questionText, yearLife: birthYear.trim(), outcome, horizon, urgency, firstMover, trueSolar, longitude, ziMode, manualJu, gender, topic, primary, stage, asker, subject })
+    onSubmit(date, { method, qijuMethod, manual:action === 'predict' && manual, manualGanzhi, purpose, moveToResult:true, question:questionText, yearLife: birthYear.trim(), outcome, horizon, urgency, firstMover, trueSolar, longitude, ziMode, manualJu, gender, topic, primary, stage, asker, subject })
   }, [calendarType, solarDate, shiChenIndex, lunarYear, lunarMonth, lunarDay, isLeapMonth, qijuMethod, method, purpose, question, birthYear, manual, manualGanzhi, ziHour, exactTime, outcome, horizon, urgency, firstMover, trueSolar, longitude, ziMode, manualJu, gender, topic, primary, stage, asker, subject, onSubmit])
 
   const inputClass = 'w-full bg-[var(--qm-bg)] border border-[var(--qm-border)] rounded-lg px-4 py-3 text-[var(--qm-ink)] focus:border-[var(--qm-primary)] focus:outline-none focus:ring-1 focus:ring-[rgba(107,36,31,0.3)] transition-colors'
@@ -446,6 +446,37 @@ const handleUseCurrentTime = useCallback(() => {
 
   return (
     <div className="space-y-5">
+      <div>
+        <label htmlFor="prediction-question" className={labelClass}>你想问什么？</label>
+        <textarea id="prediction-question" ref={questionInput} value={question}
+          aria-describedby={questionError ? 'question-error' : 'question-count'} aria-invalid={questionError || undefined}
+          onChange={e=>{setQuestion(e.target.value);setQuestionError(false)}} rows={3} maxLength={120}
+          placeholder="例如：这笔合同的尾款，本月能收到吗？"
+          className={inputClass + ' min-h-24 resize-y text-base leading-relaxed'}/>
+        <div className="mt-1 flex justify-between gap-2 text-xs text-[var(--qm-ink-soft)]">
+          {questionError ? <span id="question-error" role="alert" className="text-[var(--qm-primary)]">先写一个具体的问题。</span> : <span>一次问一件事。</span>}
+          <span id="question-count">{question.length}/120</span>
+        </div>
+      </div>
+      <label className="flex items-center justify-between gap-3 text-sm font-medium text-[var(--qm-primary)]">
+        <span className="shrink-0">事项类别</span>
+        <select value={purpose} onChange={e=>setPurpose(e.target.value)} className={inputClass + ' max-w-48 py-2 text-sm'}>
+          {PURPOSE_OPTIONS.map(opt=><option key={opt.value} value={opt.value}>{opt.label}</option>)}
+        </select>
+      </label>
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
+        <button type="button" onClick={()=>handleSubmit('predict')} disabled={loading}
+          className="min-h-12 rounded-lg bg-[var(--qm-primary)] px-3 font-bold text-[var(--qm-surface)] hover:bg-[var(--qm-primary-hover)] disabled:opacity-55">
+          {loading ? '计算中…' : '预测'}
+        </button>
+        <button type="button" onClick={()=>handleSubmit('chart')} disabled={loading}
+          className="min-h-12 rounded-lg border border-[var(--qm-border)] px-2 text-sm font-semibold text-[var(--qm-primary)] disabled:opacity-55">只排盘</button>
+      </div>
+      <details className="overflow-hidden rounded-lg border border-[var(--qm-border-soft)]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm text-[var(--qm-primary)] marker:content-none">
+          <span className="font-semibold">起局时间</span><span className="text-right text-[var(--qm-ink-soft)]">{calendarType==='solar' ? solarDate : '农历'} {exactTime} · 北京时间</span>
+        </summary>
+        <div className="space-y-4 border-t border-[var(--qm-border-soft)] p-3">
       {/* 历法类型切换 */}
       <div>
         <label className={labelClass} style={{ fontFamily: FONT_YAHEI }}>历法类型</label>
@@ -569,47 +600,22 @@ const handleUseCurrentTime = useCallback(() => {
       {shiChenIndex === 0 && <label className="block text-sm">子时具体时间<select className={inputClass} value={ziHour} onChange={e => { const h=Number(e.target.value); setZiHour(h); setExactTime(`${String(h).padStart(2,'0')}:00`) }}><option value={0}>当日 00:00–00:59</option><option value={23}>当日 23:00–23:59</option></select></label>}
       <label className="block text-sm">精确时间（北京时间）<input type="time" className={inputClass} value={exactTime} onChange={e => {setExactTime(e.target.value); const [h,m]=e.target.value.split(':').map(Number); if(Number.isFinite(h) && Number.isFinite(m)) {const d=new Date(2000,0,1,h,m);setShiChenIndex(getShiChenIndex(d));setZiHour(h===23?23:0)}}}/></label>
       <p className="text-xs text-[var(--qm-ink-soft)]">可选择时辰后再调整分钟；子时可区分 23 点与 0 点。</p>
-      {/* 分析目的 */}
-      <div>
-        <label className={labelClass} style={{ fontFamily: FONT_YAHEI }}>分析目的</label>
-        <select
-          value={purpose}
-          onChange={(e) => setPurpose(e.target.value)}
-          className="w-full bg-[var(--qm-bg)] border border-[var(--qm-border)] rounded-lg px-4 py-3 text-[var(--qm-ink)] focus:border-[var(--qm-primary)] focus:outline-none transition-colors"
-        >
-          {PURPOSE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* 具体问题 */}
-      <div>
-        <label className={labelClass} style={{ fontFamily: FONT_YAHEI }}>具体所问事项</label>
-        <textarea
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          rows={3}
-          maxLength={120}
-          placeholder="例如：这周是否适合主动联系客户推进合同？一盘尽量只问一件事。"
-          className="w-full resize-none bg-[var(--qm-bg)] border border-[var(--qm-border)] rounded-lg px-4 py-3 text-[var(--qm-ink)] placeholder:text-[#8a7c6b] focus:border-[var(--qm-primary)] focus:outline-none transition-colors"
-        />
-        <div className="mt-2 flex justify-between gap-3 text-xs leading-5 text-[#7f725f]">
-          <span>问题越具体，宫位建议和复盘口径越容易校准。</span>
-          <span>{question.length}/120</span>
+          <button type="button" onClick={handleUseCurrentTime} className="rounded-lg border border-[var(--qm-border)] px-3 py-2 text-sm">使用当前时间</button>
         </div>
-        {question.trim() && <p className="mt-2 text-xs text-[var(--qm-ink-soft)]">{buildQuestionRewriteHint(question)}</p>}
-        <label className="mt-4 block text-sm font-bold text-[var(--qm-primary)]">可观察结果（进行预测时填写）</label>
-        <input className={inputClass} value={outcome} onChange={e => setOutcome(e.target.value)} placeholder="例如：收到合同尾款" maxLength={200} />
-        <label className="mt-3 block text-sm font-bold text-[var(--qm-primary)]">观察期限（可选）</label>
-        <input className={inputClass} value={horizon} onChange={e => setHorizon(e.target.value)} placeholder="例如：月底前" maxLength={80} />
-        <div className="mt-3 grid grid-cols-2 gap-2"><label className="text-sm">事项急缓<select className={inputClass} value={urgency} onChange={e => setUrgency(e.target.value)}>{['待核','急','缓'].map(x => <option key={x}>{x}</option>)}</select></label><label className="text-sm">行动先后<select className={inputClass} value={firstMover} onChange={e => setFirstMover(e.target.value)}>{['待核','本人','对方','双方未动','同动'].map(x => <option key={x}>{x}</option>)}</select></label></div>
-        <details className="mt-4 border border-[var(--qm-border)] bg-[var(--qm-surface-2)]">
+      </details>
+        <details className="overflow-hidden rounded-lg border border-[var(--qm-border-soft)]">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[var(--qm-primary)] marker:content-none">
             <span>高级设置</span>
-            <span className="text-xs font-normal text-[var(--qm-ink-soft)]">起局法、排盘方式、年命、问题模板</span>
+            <span aria-hidden="true" className="text-lg font-normal">+</span>
           </summary>
           <div className="grid gap-5 border-t border-[var(--qm-border-soft)] p-4">
+            <div className="grid gap-3">
+        <label className="block text-sm font-bold text-[var(--qm-primary)]">可观察结果（选填）</label>
+        <input className={inputClass} value={outcome} onChange={e => setOutcome(e.target.value)} placeholder="例如：收到合同尾款" maxLength={200} />
+        <label className="block text-sm font-bold text-[var(--qm-primary)]">观察期限（可选）</label>
+        <input className={inputClass} value={horizon} onChange={e => setHorizon(e.target.value)} placeholder="例如：月底前" maxLength={80} />
+        <div className="mt-3 grid grid-cols-2 gap-2"><label className="text-sm">事项急缓<select className={inputClass} value={urgency} onChange={e => setUrgency(e.target.value)}>{['待核','急','缓'].map(x => <option key={x}>{x}</option>)}</select></label><label className="text-sm">行动先后<select className={inputClass} value={firstMover} onChange={e => setFirstMover(e.target.value)}>{['待核','本人','对方','双方未动','同动'].map(x => <option key={x}>{x}</option>)}</select></label></div>
+            </div>
             <div>
               <label className={labelClass} style={{ fontFamily: FONT_YAHEI }}>
                 年命干支（可选，如庚戌）
@@ -694,36 +700,6 @@ const handleUseCurrentTime = useCallback(() => {
             </div>
           </div>
         </details>
-      </div>
-
-      {/* 操作按钮 */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-2">
-        <button
-          type="button"
-          onClick={handleUseCurrentTime}
-          className="flex-1 py-3 border-2 border-[var(--qm-primary)] text-[var(--qm-primary)] font-bold rounded-lg text-sm hover:bg-[rgba(107,36,31,0.1)] transition-colors"
-          style={{ fontFamily: FONT_YAHEI }}
-        >
-          使用当前时间
-        </button>
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={loading}
-          className="flex-1 py-3 bg-[var(--qm-primary)] text-[var(--qm-surface)] font-bold rounded-lg text-base hover:bg-[var(--qm-primary-hover)] transition-colors shadow-lg shadow-[rgba(107,36,31,0.12)] disabled:opacity-50 disabled:cursor-not-allowed gold-glow"
-          style={{ fontFamily: FONT_YAHEI }}
-        >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              排盘中...
-            </span>
-          ) : '立即排盘'}
-        </button>
-      </div>
     </div>
   )
 }
@@ -1400,6 +1376,8 @@ export default function Divination() {
   const [legacyRecords, setLegacyRecords] = useState(loadReviewRecords)
   const [saved,setSaved] = useState(false)
   const gridRef=useRef(null)
+  const resultRef=useRef(null)
+  const analysisRef=useRef(null)
   const request=useRef(0)
   const previousRequest=useRef(null)
   const initialQuestion=(params.get('question') || '').slice(0,120)
@@ -1408,30 +1386,35 @@ export default function Divination() {
     previousRequest.current=null
     const question=(options.question || '').trim(); const outcome=(options.outcome || '').trim()
     const category=categoryMap[options.purpose]
-    if (options.manual && !question) { setLoading(false); setResult(null); setError({message:'手工四柱起局请填写具体问题、可观察结果与局式。',retryable:false}); return }
-    if (question && (!category || !outcome)) { setLoading(false); setResult(null); setError({message:!category ? '请选择具体的分析目的，才能进行预测。' : '请填写可观察结果，以明确预测和复盘口径。',retryable:false}); return }
     previousRequest.current={date,options}
     setLoading(true);setError('');setSelected(null);setSaved(false)
     const payload={ ...options,mode: question ? (options.manual ? 'manual' : 'event'):'chart', category,question,outcome,time:stamp(date),longitude:options.trueSolar && options.longitude !== '' ? Number(options.longitude) : null }
     try {
       const data=await runQimen(payload)
-      if(seq===request.current) setResult({...data,question,outcome,time:payload.time,category})
-    } catch(e) {if(seq===request.current){setResult(null);setError({message:e.message || '浏览器内排盘失败。',retryable:true})}} finally {if(seq===request.current)setLoading(false)}
+      if(seq===request.current) setResult({...data,question,outcome,time:payload.time,category:data.category || category,moveToResult:options.moveToResult})
+    } catch(e) {if(seq===request.current){setResult(null);setError({message:e.message || '浏览器内排盘失败。',retryable:!e.message?.includes('请选择支持的事件类别')&&!e.message?.includes('暂时无法确定问的哪一类')})}} finally {if(seq===request.current)setLoading(false)}
   },[])
   useEffect(()=>{ calculate(beijingClock()) },[calculate])
+  useEffect(()=>{
+    if (!loading && result?.moveToResult && window.matchMedia('(max-width:1023px)').matches) {
+      const target = result.report ? analysisRef.current : resultRef.current
+      target?.focus({preventScroll:true})
+      target?.scrollIntoView({block:'start'})
+    }
+  },[loading,result])
   const boundaryNotes = calendarBoundaryNotes(result?.header)
   const copy=async()=>{try{await navigator.clipboard.writeText([result.header.ganzhi,result.header.ju_name,result.timeConvention,...boundaryNotes,result.question,result.report].filter(Boolean).join('\n'));alert('已复制盘面与分析')}catch{alert('复制失败，请检查浏览器权限。')}}
   const image=async()=>{try{const {toPng}=await import('html-to-image');const url=await toPng(gridRef.current,{pixelRatio:2,cacheBust:true});const a=document.createElement('a');a.href=url;a.download='qimen-chart.png';a.click()}catch{alert('保存图片失败，请重试。')}}
   const save=()=>{try{appendCasebookRecord({id:crypto.randomUUID(),kind:'事前判断',source:'在线排盘',chart:`${result.time} ${result.header.ganzhi} ${result.header.ju_name}`,boundaryNotes,question:result.question,prediction:result.report,observation:result.outcome,window:result.scope?.观察期限 || '未提供',invalid:'待补充',createdAt:new Date().toISOString()});setSaved(true)}catch{alert('保存失败，请检查浏览器存储空间。')}}
   const retry=()=>{const previous=previousRequest.current;if(previous)calculate(previous.date,previous.options)}
-  return <div className="min-h-[80vh] px-4 py-8 md:py-12 animate-fadeIn"><h1 className="text-center text-3xl font-bold tracking-wider text-[var(--qm-primary)] md:text-5xl" style={{fontFamily:FONT_SONG}}>在线排盘</h1><p className="mx-auto mb-10 mt-3 max-w-xl text-center text-[var(--qm-ink-soft)]">时家阳盘 · 拆补法。盘面与预测使用同一套规则；时间按北京时间输入。</p>
-    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-12"><div className="order-2 lg:order-1 lg:col-span-4"><div className={`${panel} sticky top-20`}><h2 className="mb-5 text-lg font-bold text-[var(--qm-primary)]">排盘参数</h2><TimeSelector onSubmit={calculate} loading={loading} initialQuestion={initialQuestion}/><p className="mt-4 text-xs leading-5 text-[var(--qm-ink-soft)]">排盘在当前浏览器内计算。首次使用需要加载计算组件；仅支持时家阳盘拆补，未填写问题时只显示盘面。</p></div></div>
-    <div className="order-1 space-y-5 lg:order-2 lg:col-span-8">{error && <div className={panel}><p role="alert" className="text-sm text-red-700">{error.message}</p>{error.retryable && <button type="button" onClick={retry} className="mt-3 border border-[var(--qm-border)] px-4 py-2 text-sm">重试上一次排盘</button>}</div>}{loading && <p className={panel}>正在排盘…</p>}
+  return <div className="min-h-[80vh] px-4 py-6 md:py-9 animate-fadeIn"><h1 className="text-center text-3xl font-bold tracking-wider text-[var(--qm-primary)] md:text-5xl" style={{fontFamily:FONT_SONG}}>在线排盘</h1><p className="mx-auto mb-6 mt-2 max-w-xl text-center text-[var(--qm-ink-soft)]">时家阳盘 · 拆补法。盘面与预测使用同一套规则；时间按北京时间输入。</p>
+    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6"><div className="min-w-0 lg:col-span-4"><div className={`${panel} lg:sticky lg:top-20`}><h2 className="mb-5 text-lg font-bold text-[var(--qm-primary)]">问事预测</h2><TimeSelector onSubmit={calculate} loading={loading} initialQuestion={initialQuestion}/><p className="mt-4 text-xs leading-5 text-[var(--qm-ink-soft)]">排盘在当前浏览器内计算。首次使用需要加载计算组件；仅支持时家阳盘拆补，未填写问题时只显示盘面。</p></div></div>
+    <div ref={resultRef} tabIndex={-1} aria-label="盘面和预测结果" className="min-w-0 scroll-mt-20 space-y-5 lg:col-span-8">{error && <div className={panel}><p role="alert" className="text-sm text-red-700">{error.message}</p>{error.retryable && <button type="button" onClick={retry} className="mt-3 border border-[var(--qm-border)] px-4 py-2 text-sm">重试上一次排盘</button>}</div>}{loading && <p className={panel}>正在排盘…</p>}
     {result && !loading && <><div className={panel}><h2 className="font-bold text-[var(--qm-primary)]">盘面信息</h2><p className="mt-2 text-sm leading-7">{result.header.ganzhi}　{result.header.ju_name}　{result.header.term || ''}<br/>{result.header.体系 || '时家阳盘转盘拆补'}<br/>旬首 {result.header.旬首}　旬空 {result.header.旬空地支}<br/>值符 {result.header.值符.join(' · ')}　值使 {result.header.值使.join(' · ')}<br/>{result.timeConvention}</p>
       <p className="mt-3 border-t border-[var(--qm-border-soft)] pt-3 text-sm">本盘所问：{result.question || '未填写，当前仅展示盘面。'}</p></div>
     <div ref={gridRef} data-chart-image className={panel}><CalendarBoundaryNotice notes={boundaryNotes}/><JiuGongGrid limitedMarkers result={asGrid(result.cells)} onPalaceClick={k=>setSelected(result.cells.find(c=>String(c.palace)===k))}/>{selected && <div className="mt-4 border-t border-[var(--qm-border-soft)] pt-3 text-sm leading-7"><strong>{GONG_NAMES[String(selected.palace)] || `${selected.palace}宫`}</strong>　{selected.god || '—'} · {selected.star || '—'} · {selected.gate || '—'}<br/>天盘 {selected.heaven.join('、') || '—'}　地盘 {selected.earth.join('、') || '—'}　{selected.void ? '空亡 ' : ''}{selected.horse ? '驿马' : ''}<p className="text-xs text-[var(--qm-ink-soft)]">具体吉凶需结合用神、旺衰与其他宫位，不能单凭一宫下结论。</p></div>}</div>
-    <div className="flex flex-wrap gap-2"><button onClick={copy} className="border border-[var(--qm-border)] px-4 py-2 text-sm">复制结果</button><button onClick={image} className="border border-[var(--qm-border)] px-4 py-2 text-sm">保存盘面图片</button>{result.report && <button onClick={save} disabled={saved} className="border border-[var(--qm-primary)] px-4 py-2 text-sm text-[var(--qm-primary)]">{saved?'已保存本盘':'保存本盘复盘'}</button>}{result.report && <p className="w-full text-xs text-[var(--qm-ink-soft)]">仅保存在当前浏览器，不上传、不跨设备同步。换设备前请在案例复盘里导出。</p>}</div>
-    {result.report ? <div className={panel}><h2 className="text-lg font-bold text-[var(--qm-primary)]">预测与分析依据</h2><p className="mt-2 text-sm leading-6 text-[var(--qm-ink-soft)]">以下是规则给出的盘面线索与倾向，分数及信心属于内部信号，不代表经过验证的预测概率；应结合反证和现实反馈复核。</p>{result.timingNote && <p className="mt-2 text-sm">{result.timingNote}</p>}<div className="mt-4 border border-[var(--qm-border-soft)] p-3 text-sm leading-7"><b>本问与取用神</b><p>{result.scope?.问项} · 主用神 {result.scope?.主用神}</p><p>{result.scope?.取用依据}</p><p>观察：{result.outcome}；期限：{result.scope?.观察期限}</p></div><pre className="mt-4 whitespace-pre-wrap break-words font-sans text-sm leading-7">{result.report.replace(/信心高/g, '信号较集中').replace(/信心中/g, '信号有分歧').replace(/信心低/g, '信号不足').replace(/由 LLM 复核/g, '需进一步复核')}</pre><p className="mt-5 border-t border-[var(--qm-border-soft)] pt-4 text-xs leading-6">以上内容属于传统文化与时空决策模型的分析参考，不构成绝对预测；涉及健康、法律、投资和重大人生决定时，请结合现实信息与专业意见。</p></div> : <div className={`${panel} text-sm leading-7`}>补充具体问题、分析目的和可观察结果后，可查看预测依据与复盘线索。</div>}
+    <div className="flex flex-wrap gap-2"><button onClick={copy} className="border border-[var(--qm-border)] px-4 py-2 text-sm">复制结果</button><button onClick={image} className="border border-[var(--qm-border)] px-4 py-2 text-sm">保存盘面图片</button>{result.report && result.outcome && <button onClick={save} disabled={saved} className="border border-[var(--qm-primary)] px-4 py-2 text-sm text-[var(--qm-primary)]">{saved?'已保存本盘':'保存本盘复盘'}</button>}{result.report && result.outcome && <p className="w-full text-xs text-[var(--qm-ink-soft)]">仅保存在当前浏览器，不上传、不跨设备同步。换设备前请在案例复盘里导出。</p>}{result.report && !result.outcome && <p className="w-full text-xs text-[var(--qm-ink-soft)]">若要保存为复盘记录，可在高级设置补充观察结果后重新预测。</p>}</div>
+    {result.report ? <div ref={analysisRef} tabIndex={-1} className={panel + ' scroll-mt-20'}><h2 className="text-lg font-bold text-[var(--qm-primary)]">预测与分析依据</h2><p className="mt-2 text-sm leading-6 text-[var(--qm-ink-soft)]">以下是规则给出的盘面线索与倾向，分数及信心属于内部信号，不代表经过验证的预测概率；应结合反证和现实反馈复核。</p>{result.timingNote && <p className="mt-2 text-sm">{result.timingNote}</p>}<div className="mt-4 border border-[var(--qm-border-soft)] p-3 text-sm leading-7"><b>本问与取用神</b><p>{result.scope?.问项} · 主用神 {result.scope?.主用神}</p><p>{result.scope?.取用依据}</p><p>类别：{result.category}{result.categoryInferred ? '（自动识别，可在问题旁修改）' : ''} · 观察：{result.outcome || '未填写'} · 期限：{result.scope?.观察期限}</p></div><pre className="mt-4 whitespace-pre-wrap break-words font-sans text-sm leading-7">{result.report.replace(/信心高/g, '信号较集中').replace(/信心中/g, '信号有分歧').replace(/信心低/g, '信号不足').replace(/由 LLM 复核/g, '需进一步复核')}</pre><p className="mt-5 border-t border-[var(--qm-border-soft)] pt-4 text-xs leading-6">以上内容属于传统文化与时空决策模型的分析参考，不构成绝对预测；涉及健康、法律、投资和重大人生决定时，请结合现实信息与专业意见。</p></div> : <div className={`${panel} text-sm leading-7`}>写下具体问题，点击「预测」即可查看分析依据。</div>}
     {result.cases && <details className={panel}><summary className="cursor-pointer font-bold">同类书例参照</summary><p className="mt-2 text-xs">仅供方法参考，不能套用结局。</p>{result.cases.书例?.map(item=><div className="mt-3 text-sm" key={item.编号}><b>{item.标题}</b><p>{item.断法要点}</p></div>)}</details>}
     </>}
     <details className={panel}><summary className="cursor-pointer font-bold text-[var(--qm-primary)]">深入分析与案例复盘</summary><div className="mt-4 flex flex-wrap gap-2">{[['cases','案例复盘'],['lifetime','终身局'],['review','截图核盘'],['compare','转宫比较']].map(([id,label])=><button key={id} type="button" onClick={()=>setExtra(id)} className={`border border-[var(--qm-border)] px-3 py-2 text-sm ${extra===id?'bg-[var(--qm-primary)] text-[var(--qm-surface)]':''}`}>{label}</button>)}</div><AdvancedShijia key={extra} mode={extra} initialTime={(result?.time || stamp(beijingClock())).replace(' ','T')}/></details>
