@@ -11,9 +11,9 @@ def question_window(question):
 # Each finding names something the person can actually check, rather than dressing
 # a symbol up as a real-world fact. Result labels are ordered positive/negative/mixed.
 _TOPICS = {
-    '旧款回收': ('回款有推进机会，但不等于已经安排付款。', '回款推进偏慢，不宜把这笔钱当成届时一定到账。', '可以继续追款，但现在看不出能否如期到账。',
+    '旧款回收': ('这笔钱有希望收回来，但还不能说对方已经排了付款。', '这笔钱恐怕没那么快到账，别先把它算进手头的钱。', '这笔钱可以继续催，但能不能按时到账，现在还说不准。',
                    '先确认款项卡在验收、审批还是付款排期，请对方给一个明确的到账节点。以实际到账为准。'),
-    '求职签约': ('求职有推进机会，先看能否进入下一轮。', '录用或签约推进偏慢，先别把口头反馈当成定案。', '有机会继续谈，但暂时不能判断会不会录用。',
+    '求职签约': ('有机会进下一轮，但离拿到录用通知还有一步。', '录用或签约可能没那么快，别把口头反馈当成定案。', '还有得谈，但现在不能说一定会录用。',
                  '问清下一轮安排和决定时间；以书面录用通知或签约为准。'),
     '职位晋升': ('晋升有推进机会，但还不能视为确定。', '近期不宜把晋升当成已定。', '晋升仍有变数，眼下不能下定论。',
                  '核对岗位是否有名额、谁能拍板，以及正式决定的日期。'),
@@ -77,38 +77,35 @@ def _case_method(package, scope, category, question):
     return {'status':'unmatched','method':'未找到贴合本问的书例，本盘只按技能规则判断。'}
 
 def _brief_evidence(analysis, scope, category, question, comparable):
-    """Two decisive facts at most, not the complete chain or internal score."""
+    """Translate the decisive chart facts; do not name the original example."""
     loc = (analysis.get('locate') or {}).get('shen') or {}
     rev = analysis.get('review') or {}
     main = scope.get('主用神')
-    pal = loc.get(main)
-    row = rev.get(pal, {})
-    if not main or not pal or not row:
+    row = rev.get(loc.get(main), {})
+    if not main or not row:
         return ''
-    name = row.get('宫','')
-    if not name:
-        return ''
-    facts = []
-    if row.get('落空'):
-        facts.append(f'{main}落{name}逢空')
-    if row.get('门宫关系') in ('门迫','门制'):
-        facts.append(f'{main}落{name}，所在宫有{row["门宫关系"]}' if not facts else f'又见{row["门宫关系"]}')
-    if not facts:
-        star = main if main in row.get('星月令',{}) else next(iter(row.get('星月令',{})),None)
-        grade = row.get('星月令',{}).get(star)
-        facts.append(f'{main}落{name}' + (f'，同宫{star}在月令为{grade}' if grade and star and star != main else f'，月令为{grade}' if grade else ''))
-    if category == '求财' and scope.get('问项') == '旧款回收':
+    topic = scope.get('问项')
+    issue = row.get('落空') or row.get('门宫关系') in ('门迫','门制')
+    if topic == '旧款回收':
+        if issue and loc.get('天乙') is None:
+            return '催款这边还有阻力，付款方那边也没有足够线索，不能把口头答应当成钱已排好。'
+        if issue:
+            return '有跟进的空间，但从同意付款到实际到账，中间这一关还不稳。'
         if loc.get('天乙') is None:
-            facts = facts[:1] + ['天乙未定位，不能照书例断对方会付款']
-    if category == '走失' and scope.get('问项') == '物品遗失' and loc.get('景门') and comparable and comparable.get('status') == 'matched':
-        place = rev.get(loc['景门'], {}).get('宫')
-        if place:
-            facts = facts[:1] + [f'景门文书落{place}，作为同盘辅证，不据此指认地点或人物']
-    if len(facts) == 1:
-        rel = scope.get('主用神与日干') or ''
-        if ('生' in rel or '克' in rel) and '宫' in rel:
-            facts.append(rel)
-    return '；'.join(facts[:2])+'。'
+            return '催款这边有线索，但对方会不会实际付款，信息还不够。'
+    if topic == '求职签约' and issue:
+        return '有接触不等于能录用，眼下更不稳的是最后拍板或签约。'
+    if topic == '感情复合' and issue:
+        return '有机会重新说话，不等于双方都愿意恢复关系。'
+    if category == '走失' and topic == '物品遗失' and loc.get('景门') and comparable and comparable.get('status') == 'matched':
+        return '东西的去向还没指向一个可靠位置，先查最后在哪儿用过这份文件。'
+    if category == '考试' and topic == '代子女问学' and issue:
+        return '这题问的是孩子的结果，不能把家长这边的消息当成已经通过。'
+    if issue:
+        return '有进展的信号，但落到最后结果这一步还不稳。'
+    if '克' in (scope.get('主用神与日干') or ''):
+        return '眼下推动这件事还会碰到掣肘，先别把结果说死。'
+    return ''
 
 _WEATHER_RISK = re.compile(r'预警|极端天气|台风|暴雨|雷暴|洪水|洪涝|山洪|冰雹|航班能|开船|航行安全')
 _RAIN_STOP = re.compile(r'雨.{0,6}(?:停|转晴)|放晴|雨止')
@@ -118,7 +115,7 @@ def weather_conclusion(analysis, scope, question, boundary, manual, comparable):
     """晴雨多象比看。结果是术数取象，绝非当地天气实况。"""
     action = '实际出行或户外安排，以所在地气象部门的预报为准。'
     window = (scope.get('观察期限') or '').strip()
-    window_text = f'盘面按「{window}」理解，不推具体几点。' if window and window != '未提供' else '不推具体时点。'
+    window_text = f'就看{window}这一段，具体几点说不准。' if window and window != '未提供' else ''
     if boundary or manual:
         return {'title':'晴雨先待核','conclusion':'起局条件还需核对，先不把这一盘定成晴或雨。',
                 'action':action,'window':'先核盘，不定时点。','certainty':'起局条件待核'}
@@ -136,44 +133,30 @@ def weather_conclusion(analysis, scope, question, boundary, manual, comparable):
     wind = scope.get('问项') == '风雨判断' or bool(_WIND.search(question))
     if stop:
         if sun is not None and rain is not None and sun >= 1 and rain == 0:
-            title, conclusion = '偏向转晴', '盘面更偏雨势减弱，有转晴倾向，但不定停雨时刻。'
+            title, conclusion = '偏向转晴', '更像是雨慢慢小下来，有机会放晴。什么时候完全停，还看不准。'
         elif rain is not None and rain >= 1 and sun == 0:
-            title, conclusion = '雨势未见明显转弱', '盘面有雨意，暂不判断很快停雨。'
+            title, conclusion = '雨势未见明显转弱', '雨意还在，暂时看不出会很快停。'
         else:
-            title, conclusion = '停雨时点不明', '这一盘没给出足够一致的转晴线索。'
+            title, conclusion = '停雨时点不明', '现在还看不出雨会不会停，更别说几点停。'
     elif wind:
         strength_wind = strength('天辅')
-        title, conclusion = ('盘面风象较明显', '取象上偏有风，但不据此判断风速、风级或持续时长。') if strength_wind and strength_wind > 0 else ('风势未能判清', '盘面未给出足够一致的风象，不能据此定风力。')
+        title, conclusion = ('盘面风象较明显', '看着有风，但看不准风有多大、会刮多久。') if strength_wind and strength_wind > 0 else ('风势未能判清', '风势看不清，不能断风有多大。')
     elif sun is None or rain is None:
-        title, conclusion = '晴雨暂不明', '能相互核对的晴雨线索不足，这一盘不硬断。'
+        title, conclusion = '晴雨暂不明', '这盘看不准是晴还是雨。'
     elif sun >= 1 and sun > rain and (cloud or 0) < 2:
-        title, conclusion = '盘面偏晴', '晴象强于雨象，按这盘偏向晴或有放晴间隙，不断全天无雨。'
+        title, conclusion = '盘面偏晴', '更像是晴，或中间能放会儿晴，不能说一整天都不下雨。'
     elif rain >= 1 and rain > sun:
         water_row = review.get(shen.get('壬'), {})
         rain_teacher = review.get(shen.get('天柱'), {})
         limited = water_row.get('落空') or strength('天柱') == 0 or rain_teacher.get('门宫关系') in ('门迫','门制')
         title = '盘面偏阴，带雨意'
-        conclusion = ('阴云的取象比晴象明显，有雨意，但不按大雨或持续下雨断。' if limited else
-                      '雨象比晴象明显，按盘偏向阴天或有雨，不断雨量和具体时刻。')
+        conclusion = ('更像是阴天，可能带点雨，但还看不出会下大雨或一直下。' if limited else
+                      '阴天或下雨的可能更明显，雨有多大、几点下，还看不准。')
     elif sun == rain == 0 and cloud and cloud > 0:
-        title, conclusion = '偏阴，雨意不明', '阴象较明显，但降雨线索不足，不能据此定有雨。'
+        title, conclusion = '偏阴，雨意不明', '看着偏阴，至于下不下雨，这盘还定不了。'
     else:
-        title, conclusion = '晴雨暂不明', '晴雨信号没有拉开，暂不判一边。'
-    if wind:
-        focus = ('天辅','天英')
-    elif stop:
-        focus = ('天蓬','天柱','天英')
-    else:
-        focus = ('天英','天蓬','天柱')
-    placements = []
-    for name in focus:
-        house = review.get(shen.get(name), {})
-        if house.get('宫') and house.get('星月令', {}).get(name):
-            placements.append(f'{name}落{house["宫"]}，月令{house["星月令"][name]}')
-    water = review.get(shen.get('壬'), {})
-    if not wind and water.get('落空') and water.get('宫'):
-        placements.append(f'壬落{water["宫"]}逢空')
-    analysis_line = ('；'.join(placements[:4])+'。') if placements else ''
+        title, conclusion = '晴雨暂不明', '晴和雨都有线索，哪边更明显还看不出来。'
+    analysis_line = ''
     return {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':'奇门天气取象，非气象预报',
             'analysisBrief':analysis_line,'caseReference':comparable}
 
@@ -206,7 +189,7 @@ def render_conclusion(package, category, question, *, manual=False):
               '先确定一件可核实的下一步，以实际回复、记录或现场事实为准。')
     supplied_window = (scope.get('观察期限') or '').strip()
     window = supplied_window if supplied_window != '未提供' else ''
-    window_text = f'以「{window}」为观察范围，不把它当成应验日期。' if window else '时点待核，不给具体日期。'
+    window_text = f'先看{window}的实际进展，还不能定哪天。' if window else ''
     certainty = '当前信号有分歧'
     weather_risk = category == '天气' and bool(_WEATHER_RISK.search(question))
     restricted = category in ('健康','官司','风水阴宅') or weather_risk or topic == '人员走失' or bool(_UNSAFE.search(question))
@@ -246,7 +229,7 @@ def render_conclusion(package, category, question, *, manual=False):
         elif positive or negative:
             certainty = '倾向可参考，结果仍待核'
         if analysis.get('yingqi', {}).get('应期线索') and not window:
-            window_text = '有节奏线索，但未锁定观察范围，不落具体日期。'
+            window_text = '还说不准具体哪天。'
     out = {'title':title,'conclusion':conclusion,'action':action,'window':window_text,'certainty':certainty}
     if not restricted and not boundary and not manual:
         out['caseReference'] = comparable
