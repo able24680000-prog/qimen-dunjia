@@ -143,20 +143,14 @@ def run_analysis(data):
     parsed_self_yl = parse_year_life(year_life_raw) if year_life_raw else None
     if target_year_life_raw:
         parse_year_life(target_year_life_raw)
-    gender = data.get('gender') or None
-    if gender not in (None, '男', '女'): raise ValueError('性别选项无效。')
+    verdict_gender = data.get('gender') or None
+    if verdict_gender not in (None, '男', '女'): raise ValueError('性别选项无效。')
     if mode == 'chart':
         stamp = _stamp(data.get('time', ''))
         chart, info = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成有效盘面。')
-        verdict = build_verdict(
-            chart,
-            category=None,
-            question='',
-            year_life_raw=year_life_raw,
-            target_year_life_raw=target_year_life_raw,
-            gender=gender,
-        )
+        verdict = build_verdict(chart, category=None, question='', year_life_raw=year_life_raw,
+                                target_year_life_raw=target_year_life_raw, gender=verdict_gender)
         return {'mode':'chart', 'version':'时家奇门 v2.6', 'header':chart_header(chart,info), 'cells':_cells(chart), 'timeConvention':_time_note(opts), 'verdict':verdict}
     if mode == 'compare':
         stamp = _stamp(data.get('time',''))
@@ -183,10 +177,12 @@ def run_analysis(data):
         if order not in ('九宫数序','地理顺时针'): raise ValueError('宫序无效。')
         compare = data.get('compareOrder', False)
         if not isinstance(compare,bool): raise ValueError('宫序比较选项无效。')
+        gender = data.get('gender') or None
+        if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
         alt = ('地理顺时针' if order == '九宫数序' else '九宫数序') if compare else None
         result = lifetime(birth, order=order, compare_order=alt, gender=gender, **opts)
         if '分析' not in result: return {'mode':'lifetime','status':result}
-        chart = result['盘面']
+        chart, _ = auto_pan(birth, **opts)
         focus = data.get('focus') or ''
         if focus and focus not in ('事业官运','求财','婚姻','健康'): raise ValueError('专项类别无效。')
         focus_report = format_package(analyze(chart, focus, gender=gender, year_life=chart['ygz'])) if focus else ''
@@ -205,6 +201,15 @@ def run_analysis(data):
     if not isinstance(category,str) or category not in CATEGORY_SHEN or category=='终身局': raise ValueError('请选择支持的事件类别。')
     horizon, urgency, mover = _text(data,'horizon',maximum=80), data.get('urgency','待核'), data.get('firstMover','待核')
     if urgency not in ('急','缓','待核') or mover not in ('本人','对方','双方未动','同动','待核'): raise ValueError('急缓或行动顺序无效。')
+    # presentation=conclusion 保留 main 分支的简明结论卡（接口兼容）；默认走白话直断引擎 build_verdict。
+    public_verdict = data.get('presentation') == 'conclusion'
+    if public_verdict and not horizon:
+        horizon = question_window(question)
+    public_verdict = data.get('presentation') == 'conclusion'
+    if public_verdict and not horizon:
+        horizon = question_window(question)
+    gender = data.get('gender') or None
+    if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
     year_life = parsed_self_yl['gz'] if parsed_self_yl else None
     topic = _text(data,'topic',maximum=30) or None
     primary = _text(data,'primary',maximum=30) or None
@@ -229,22 +234,21 @@ def run_analysis(data):
                  '分析':analysis, '书例参照':case_info, '期限提示': '' if horizon else '未提供观察期限，应期只给候选线索。'}
         time_note = '手工四柱和局式；节气、真太阳时与换日须由输入者核对'
     else:
-        package = event(stamp,category,question,outcome,**kwargs)
-        chart = package['盘面']
+        package = event(stamp,category,question,outcome,allow_missing_outcome=True,**kwargs)
+        chart, _ = auto_pan(stamp, **opts)
+        if chart is None: raise ValueError('无法生成有效盘面。')
         time_note = _time_note(opts)
-    verdict = build_verdict(
-        chart,
-        category=category,
-        question=question,
-        pkg=package['分析'],
-        year_life_raw=year_life_raw,
-        target_year_life_raw=target_year_life_raw,
-        gender=gender,
-    )
+    if public_verdict:
+        verdict = render_conclusion(package, category, question, manual=mode == 'manual')
+        verdict.pop('caseReference', None)
+        return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note,'header':package['盘头'],
+                'category':category,'categoryInferred':auto_category,'cells':_cells(chart),
+                'scope':{'观察期限':package['问项资料'].get('观察期限','未提供')},'verdict':verdict}
+    verdict = build_verdict(chart, category=category, question=question, pkg=package['分析'],
+                            year_life_raw=year_life_raw, target_year_life_raw=target_year_life_raw, gender=gender)
     return {'mode':mode,'version':'时家奇门 v2.6','timeConvention':time_note, 'header':package['盘头'],
-            'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
-            'structured':_structured(package['分析']),
-            'verdict':verdict,
+            'category':category,'categoryInferred':auto_category,'scope':package['问项资料'],'timingNote':package.get('期限提示',''),'cells':_cells(chart),
+            'structured':_structured(package['分析']),'verdict':verdict,
             'cases':package.get('书例参照'),'report':format_package(package['分析'])}
 
 class handler(BaseHTTPRequestHandler):

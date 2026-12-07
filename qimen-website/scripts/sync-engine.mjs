@@ -11,6 +11,7 @@ const engineFiles = [
   'event_scope.py',
   'original_cases.py',
   'pan_engine.py',
+  'prediction_conclusion.py',
   'shenqi_cases.sqlite',
   'verdict_narrative.py',
   'workflow.py',
