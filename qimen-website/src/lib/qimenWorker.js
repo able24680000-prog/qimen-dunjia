@@ -6,7 +6,7 @@ async function start() {
   await py.loadPackage('sqlite3')
   py.FS.mkdirTree('/project/qimen_engine')
   py.FS.mkdirTree('/project/api')
-  const names = ['analyze.py','pan_engine.py','calendar_util.py','workflow.py','event_scope.py','chart_review.py','original_cases.py','shenqi_cases.sqlite']
+  const names = ['analyze.py','pan_engine.py','calendar_util.py','workflow.py','event_scope.py','prediction_conclusion.py','chart_review.py','original_cases.py','shenqi_cases.sqlite']
   await Promise.all(names.map(async (name) => {
     const response = await fetch(new URL('qimen_engine/' + name, root))
     if (!response.ok) throw new Error('计算资料加载失败，请刷新重试。')
