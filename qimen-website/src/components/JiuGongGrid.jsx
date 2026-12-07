@@ -1,142 +1,191 @@
-import { JIU_GONG } from '../lib/qimen'
+import { JIU_GONG } from '../lib/palace-meta'
 
-const GRID_ORDER = [
-  [4, 9, 2],
-  [3, 5, 7],
-  [8, 1, 6],
-]
+const GRID_ORDER = [4, 9, 2, 3, 5, 7, 8, 1, 6]
 
-const FONT_SONG = "'SimSun', 'STSong', 'Noto Serif SC', serif"
-
-const GONG_MARKER_STYLE = {
-  kongwang: 'border-[#8f7d61] bg-[#f3e3c8] text-[#7a4a25]',
-  mastar: 'border-[#2d6253]/35 bg-[#edf5ef] text-[var(--qm-secondary)]',
-  jixing: 'border-[#9a4a22]/35 bg-[#fff7ed] text-[#9a4a22]',
-  rumu: 'border-[#5f5144]/25 bg-[#efe8dc] text-[#5f5144]',
-  menpo: 'border-[#9a4a22]/35 bg-[#fff7ed] text-[#9a4a22]',
-  fuyin: 'border-[#7f725f]/30 bg-[var(--qm-surface-2)] text-[#5f5144]',
-  fanyin: 'border-[#b45309]/35 bg-[#fff7ed] text-[#9a4a22]',
+const MARKER_STYLES = {
+  kongwang: 'qm-badge-warn',
+  mastar: 'qm-badge-accent',
+  jixing: 'qm-badge-danger',
+  rumu: 'qm-badge-warn',
+  menpo: 'qm-badge-danger',
+  fuyin: 'border border-[var(--qm-border)] bg-[var(--qm-surface-2)] text-[var(--qm-ink-soft)]',
+  fanyin: 'qm-badge-warn',
 }
 
-function getGongMarkers(result, gongKey, analysis) {
+function getCellMarkers(cell) {
+  if (!cell || cell.palace === 5) return []
   const markers = []
-  const add = (type, label, title) => {
-    if (!markers.some((item) => item.type === type && item.label === label)) {
-      markers.push({ type, label, title })
-    }
-  }
-
-  if (result.kongWangGong?.includes(gongKey)) add('kongwang', '空', '空亡：事情易虚、迟、落空，需等填实或现实确认。')
-  if (result.maStar?.gong === gongKey) add('mastar', '马', '驿马：主移动、变动、拜访、改期、换渠道。')
-
-  for (const item of analysis?.geju?.items || []) {
-    if (item.type === 'jixing') add('jixing', '刑', item.meaning || '击刑：主内耗、误伤、制度或细节卡顿。')
-    if (item.type === 'rumu') add('rumu', '墓', item.meaning || '入墓：主收束、停滞、藏伏，推进不畅。')
-    if (item.type === 'menpo') add('menpo', '迫', item.meaning || '门迫：行为压迫环境，推进易有冲突。')
-    if (item.type === 'fuyin') add('fuyin', '伏', item.meaning || '伏吟：停滞、重复、原地打转。')
-    if (item.type === 'fanyin') add('fanyin', '反', item.meaning || '反吟：反复、变动、方向逆转。')
-  }
-
+  if (cell.void) markers.push({ type: 'kongwang', label: '空', title: '旬空：事多虚悬、延迟或待填实冲实' })
+  if (cell.horse) markers.push({ type: 'mastar', label: '马', title: '驿马：主动象、出行、变迁或外部催动' })
+  if (cell.jixing) markers.push({ type: 'jixing', label: '刑', title: '六仪击刑：主内耗、别扭或规则摩擦' })
+  if (cell.rumu) markers.push({ type: 'rumu', label: '墓', title: '墓库候选：结合月令旺衰辨入库或入墓受困' })
+  if (cell.menpo) markers.push({ type: 'menpo', label: '迫', title: '门迫（门克宫）：执行推进耗力、易遇抵触' })
+  if (cell.fuyin) markers.push({ type: 'fuyin', label: '伏', title: '伏吟：节奏偏缓、宜守或换路径' })
+  if (cell.fanyin) markers.push({ type: 'fanyin', label: '反', title: '反吟：往复变动、快进快出需锁紧条件' })
   return markers
 }
 
-export default function JiuGongGrid({ result, onPalaceClick, limitedMarkers = false }) {
-  if (!result) return null
+function getGradeBadgeClass(grade, isCenter) {
+  if (isCenter) return 'text-[var(--qm-muted)]'
+  if (grade === '大吉' || grade === '吉') return 'text-[var(--qm-secondary)] font-semibold'
+  if (grade === '大凶' || grade === '凶') return 'text-[var(--qm-danger-ink)] font-semibold'
+  return 'text-[var(--qm-muted)]'
+}
 
-  const { tianPan, diPan, displayTianPan, displayDiPan, jiuXing, baMen, baShen, jiuGongAnalysis } = result
+export default function JiuGongGrid({
+  cells = [],
+  selectedPalace = null,
+  mainSymbolPalace = null,
+  onPalaceClick,
+}) {
+  if (!cells.length) return null
+
+  const cellByPalace = Object.fromEntries(cells.map((c) => [c.palace, c]))
 
   return (
     <div>
-      <div className="jiu-gong-grid grid grid-cols-3 gap-1.5 md:gap-2 max-w-lg mx-auto">
-        {GRID_ORDER.flat().map((gongNum) => {
-          const gongKey = gongNum.toString()
+      <div
+        role="grid"
+        aria-label="奇门遁甲九宫盘"
+        className="jiu-gong-grid mx-auto grid max-w-xl grid-cols-3 gap-1.5 sm:gap-2.5"
+      >
+        {GRID_ORDER.map((gongNum) => {
+          const cell = cellByPalace[gongNum]
+          if (!cell) return null
+          const gongKey = String(gongNum)
           const gongInfo = JIU_GONG[gongKey] || {}
-          const analysis = jiuGongAnalysis?.[gongKey]
-          const xing = jiuXing?.[gongKey] || ''
-          const men = baMen?.[gongKey] || ''
-          const shen = baShen?.[gongKey] || ''
-          const tianGan = displayTianPan?.[gongKey] ?? tianPan?.[gongKey] ?? ''
-          const diGan = displayDiPan?.[gongKey] ?? diPan?.[gongKey] ?? ''
-          const markers = getGongMarkers(result, gongKey, analysis)
+          const isCenter = gongNum === 5
+          const isSelected = Number(selectedPalace) === gongNum
+          const isMainSymbol = mainSymbolPalace && Number(mainSymbolPalace) === gongNum
+          const markers = getCellMarkers(cell)
+          const starLabel = cell.star === '芮禽' ? '天芮·天禽' : cell.star || '—'
+          const heavenLabel = cell.heaven?.length ? cell.heaven.join(' ') : ''
+          const earthLabel = cell.earth?.length ? cell.earth.join('') : ''
+
+          const displayRoles = [
+            ...(isMainSymbol ? ['主用神'] : []),
+            ...(cell.roles || []).filter((r) => ['值符', '值使', '日干', '时干'].includes(r)),
+          ].slice(0, 3)
 
           return (
-            <div
+            <button
               key={gongNum}
-              onClick={() => onPalaceClick?.(gongKey)}
-              className={`palace-cell aspect-square relative bg-[var(--qm-surface)] border rounded-lg p-2 md:p-3 cursor-pointer transition-all duration-200 hover:border-[rgba(107,36,31,0.6)] hover:bg-[rgba(255,250,240,0.9)] hover:shadow-[0_6px_16px_rgba(107,36,31,0.14)] ${
-                gongNum === 5 ? 'col-span-1' : ''
-              } border-[var(--qm-border)]`}
+              id={`palace-cell-${gongNum}`}
+              type="button"
+              role="gridcell"
+              aria-pressed={isSelected}
+              onClick={() => onPalaceClick?.(cell)}
+              className={`palace-cell rounded-lg p-2 text-left sm:p-3 ${
+                isCenter ? 'palace-cell-center' : ''
+              } ${isSelected ? 'palace-cell-selected' : ''}`}
             >
+              {/* 顶栏：宫名 + 内外盘 + 四害标记 */}
               <div className="flex items-start justify-between gap-1">
-                <div className="text-[10px] md:text-xs text-[var(--qm-primary)] font-bold" style={{ fontFamily: FONT_SONG }}>
-                  {gongInfo.name}{gongKey}
+                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+                  <span className="qm-serif text-xs font-bold text-[var(--qm-primary)] sm:text-sm">
+                    {gongInfo.name}{gongKey}
+                  </span>
+                  {cell.innerOuter && (
+                    <span className="hidden text-[10px] text-[var(--qm-muted)] sm:inline">
+                      {cell.innerOuter === '内盘' ? '内' : '外'}
+                    </span>
+                  )}
                 </div>
+
                 {markers.length > 0 && (
-                  <div className="flex max-w-[54px] flex-wrap justify-end gap-0.5" aria-label="宫位特殊标记">
-                    {markers.slice(0, 4).map((marker) => (
+                  <div className="flex flex-wrap justify-end gap-0.5" aria-label="宫位状态标记">
+                    {markers.slice(0, 4).map((m) => (
                       <span
-                        key={`${gongKey}-${marker.type}-${marker.label}`}
-                        title={marker.title}
-                        className={`border px-1 py-0.5 text-[9px] leading-none font-bold ${GONG_MARKER_STYLE[marker.type] || 'border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] text-[#5f5144]'}`}
+                        key={m.type}
+                        title={m.title}
+                        className={`px-1 py-0.5 text-[10px] leading-none font-semibold ${MARKER_STYLES[m.type]}`}
                       >
-                        {marker.label}
+                        {m.label}
                       </span>
                     ))}
                   </div>
                 )}
               </div>
 
-              <div className="min-h-[1.25rem] text-[12px] md:text-sm font-medium text-[#211b15]">
-                {shen || '-'}
+              {/* 第二行：八神 + 角色徽章 */}
+              <div className="mt-1 flex items-center justify-between gap-1">
+                <span className="text-xs font-medium text-[var(--qm-ink-soft)] sm:text-[13px]">
+                  {isCenter ? '中枢' : cell.god || '—'}
+                </span>
+                {displayRoles.length > 0 && (
+                  <div className="flex flex-wrap justify-end gap-0.5">
+                    {displayRoles.map((role) => (
+                      <span
+                        key={role}
+                        className={`px-1 py-0.5 text-[9px] leading-none font-semibold ${
+                          role === '主用神'
+                            ? 'bg-[var(--qm-primary)] text-[var(--qm-on-primary)]'
+                            : 'border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] text-[var(--qm-primary)]'
+                        }`}
+                      >
+                        {role}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-[1fr_auto] items-center gap-1">
-                <div className="truncate text-[13px] md:text-base font-medium" style={{ color: gongInfo.color }}>
-                  {xing || '-'}
-                </div>
-                <div className="text-[13px] md:text-base text-[#211b15]">
-                  {tianGan || ''}
-                </div>
+              {/* 第三行：九星 + 天盘干 */}
+              <div className="mt-1 flex items-baseline justify-between gap-1">
+                <span className="qm-serif truncate text-xs font-semibold text-[var(--qm-ink)] sm:text-[15px]">
+                  {isCenter ? '天禽寄宫' : starLabel}
+                </span>
+                <span className="qm-serif shrink-0 text-sm font-bold text-[var(--qm-primary)] sm:text-base">
+                  {heavenLabel}
+                </span>
               </div>
 
-              <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-                <div className="truncate text-[14px] md:text-lg text-[#211b15]">{men || '-'}</div>
-                <div className="text-[14px] md:text-lg text-[#211b15]">{diGan || ''}</div>
+              {/* 第四行：八门 + 地盘干 */}
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="qm-serif truncate text-xs font-semibold text-[var(--qm-secondary)] sm:text-[15px]">
+                  {isCenter ? '—' : cell.gate || '—'}
+                </span>
+                <span className="qm-serif shrink-0 text-sm font-semibold text-[var(--qm-ink-soft)] sm:text-base">
+                  {earthLabel}
+                </span>
               </div>
 
-              {markers.length > 0 && (
-                <div className="text-[9px] leading-none text-[#7f725f]">
-                  {analysis?.jiXiongText || '待断'}
-                </div>
-              )}
-              {!markers.length && (
-                <div className="text-[9px] leading-none text-[#7f725f]">
-                  {analysis?.jiXiongText || '待断'}
-                </div>
-              )}
-            </div>
+              {/* 底栏：十干克应摘要 */}
+              <div className="mt-1 flex items-center justify-between gap-1 border-t border-[var(--qm-border-soft)] pt-1">
+                <span className={`truncate text-[10px] leading-tight sm:text-[11px] ${getGradeBadgeClass(cell.grade, isCenter)}`}>
+                  {cell.summary}
+                </span>
+                <span className="hidden text-[10px] text-[var(--qm-muted)] sm:inline">
+                  {gongInfo.direction}
+                </span>
+              </div>
+            </button>
           )
         })}
       </div>
-      <div className="mx-auto mt-3 flex max-w-lg flex-wrap gap-1.5 text-[10px] text-[#5f5144]">
-        {[
-          ['空', '空亡'],
-          ['马', '驿马'],
-          ['刑', '击刑'],
-          ['墓', '入墓'],
-          ['迫', '门迫'],
-          ['伏', '伏吟'],
-          ['反', '反吟']
-        ].filter(([mark]) => !limitedMarkers || ['空','马'].includes(mark)).map(([mark, label]) => (
-          <span key={mark} className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-1">
-            <span className="font-bold text-[var(--qm-primary)]">{mark}</span> {label}
-          </span>
-        ))}
+
+      {/* 图例说明 */}
+      <div className="mx-auto mt-3.5 flex max-w-xl flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--qm-muted)]">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['空', '旬空'],
+            ['马', '驿马'],
+            ['刑', '击刑'],
+            ['墓', '入墓/库'],
+            ['迫', '门迫'],
+            ['伏', '伏吟'],
+            ['反', '反吟'],
+          ].map(([mark, label]) => (
+            <span
+              key={mark}
+              className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-0.5 text-[var(--qm-ink-soft)]"
+            >
+              <strong className="font-semibold text-[var(--qm-primary)]">{mark}</strong> {label}
+            </span>
+          ))}
+        </div>
+        <span>点击任意宫位查看单宫拆解与知识回链</span>
       </div>
     </div>
   )
 }
-
-
-
-

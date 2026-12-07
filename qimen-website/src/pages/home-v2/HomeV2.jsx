@@ -269,6 +269,7 @@ export default function HomeV2() {
       window.removeEventListener('resize', handleResize)
       cancelAnimations()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handlePalaceEnter = (palace) => setActivePalace(palace)

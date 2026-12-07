@@ -1,163 +1,163 @@
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 const CASES = [
   {
     id: 'career-promotion',
     category: '事业',
-    title: '事业晋升判断',
-    question: '是否适合主动争取新的岗位机会？',
-    method: '取开门为岗位机会，值符看主导力量，日干看本人状态，值使看执行路径。',
-    signals: ['开门或景门得吉星吉神：可主动表达', '值符、值使落宫不空：机会较实', '白虎、玄武、惊门重：防口舌与流程阻力'],
-    verdict: '若开门宫与值使宫同向偏吉，判断为“可以小步争取”；若开门吉但值使空亡，则只判断“有机会信号，但流程未实”。',
-    confidence: '高置信条件：开门、值符、值使至少两项同向偏吉，且不逢空亡。降置信条件：值使空亡、白虎玄武重、现实流程没有入口。',
-    advice: '若开门宫置信度高，可准备成果材料，主动找上级沟通；若逢空亡或凶门，应先补证据、稳人际，再等待正式窗口。',
-    verify: ['3-7天内是否有上级反馈或流程消息', '沟通后是否出现明确岗位、汇报或考核窗口', '人际阻力是否集中在同一人或同一流程'],
-    review: '命中标准：出现明确沟通窗口、岗位信息或流程推进。只得到模糊鼓励算部分命中。',
+    purposeParam: '事业',
+    sampleOutcome: '7天内获得上级明确反馈或进入正式考核流程',
+    title: '事业晋升与岗位争取',
+    question: '近期是否适合主动向管理层争取新的岗位机会？',
+    method: '取开门为岗位与单位通道，值符看主导决策层态度，日干看求测人承接状态，值使看签批与流程执行。',
+    signals: [
+      '开门或景门得吉星吉神且不逢空：适合备齐材料主动表达诉求',
+      '值符、值使落宫实在且生助日干：组织内部确有窗口与资源支撑',
+      '白虎、玄武或惊门临用神宫：谨防流程摩擦、口头画饼或职责不清',
+    ],
+    verdict:
+      '若开门宫与值使宫同向得力，倾向于“可有序推进争取”；若开门表面吉而值使逢空或门迫，仅作“意向信号初显，正式流程尚未落定”处理。',
+    confidence:
+      '信号集中条件：开门、值符、值使至少两项相生得助且无严重四害。分歧降级条件：值使逢空、犯太岁（年干克日干）或现实尚无汇报入口。',
+    advice:
+      '信号集中时，整理量化成果与交接方案，预约正式沟通；若值使受阻或逢空，先补齐业绩凭据与同级协同，待窗口填实再提。',
+    verify: [
+      '3–7 天内是否收到上级明确回应或排期节点',
+      '沟通后是否进入具体的编制、职责或考核讨论',
+      '推进阻力是否与盘面提示的门迫/空亡环节吻合',
+    ],
+    review: '复盘标准：出现实质性流程推进或书面反馈记为“命中”；仅有口头鼓励而无下文记为“部分符合”。',
   },
   {
     id: 'financial-investment',
     category: '财务',
-    title: '财务投资判断',
-    question: '一项投资是否值得进入？',
-    method: '取生门为收益，戊己为资金，开门看交易通道，玄武与空亡看信息真假。',
-    signals: ['生门临吉神且不空：可小额试探', '玄武、螣蛇、空亡并见：防消息不实', '伤门、惊门临资金宫：防波动和突发损耗'],
-    verdict: '生门吉不代表重仓进入，只能判断“有收益线索”；若玄武、空亡同见，判断应降为“信息待证”。',
-    confidence: '高置信条件：生门、资金干、合同通道同向，且退出条件清楚。降置信条件：玄武空亡同见、资金宫受伤惊门扰动。',
-    advice: '即使盘面偏吉，也只建议控制仓位和分批验证；若资金宫凶象集中，不以单盘替代投资研究。',
-    verify: ['验证窗口内是否出现价格波动或消息反转', '合同、回款、退出条件是否能落到文字', '小额试探是否比一次性进入更稳'],
-    review: '命中标准：资金、合同、价格或回款至少一项按判断方向兑现。投资盈亏必须另做现实风控。',
+    purposeParam: '财运',
+    sampleOutcome: '合同关键风控与回款条款落实为书面盖章文本',
+    title: '项目投入与财务风控',
+    question: '当前这项合作投入是否具备稳健推进与回款条件？',
+    method: '取生门看利润空间，戊看本金安全，开门/六合看合同交易通道，玄武与旬空核验对方信息真伪。',
+    signals: [
+      '生门旺相生助日干且戊不入墓击刑：具备正常商业回报基础',
+      '玄武、螣蛇与旬空同见于资金或时干宫：高度警惕账目水分或承诺落空',
+      '戊加辛（青龙折足）或戊落震三击刑：严防本金损耗与中途被动追加',
+    ],
+    verdict:
+      '生门得吉只代表存在收益线索，绝不等同于重仓无风险；一旦资金干受刑入墓或见玄武空亡，一律降级为“信息待核验，暂缓大额出资”。',
+    confidence:
+      '信号集中条件：生门、戊干、值使通道同向稳健，且现实合同权责清晰。降级条件：玄武临财、时干逢空或缺乏明确退出机制。',
+    advice:
+      '即便盘面有利，仍须坚持分期拨付、以阶段验收绑定付款；盘面见凶害时，优先做尽职调查与现金流压力测试，不以单盘替代商业风控。',
+    verify: [
+      '观察期内对方是否愿意将口头承诺写入正式违约责任条款',
+      '首笔小额试单或对账结算是否准时履约',
+      '市场报价或合作方资质是否出现盘面预警的隐情反转',
+    ],
+    review: '复盘标准：回款节点、合同兑现度与风险暴露点按事前记录核对；商业决策盈亏须独立承担现实风控责任。',
   },
   {
     id: 'relationship-repair',
     category: '关系',
-    title: '感情关系修复',
-    question: '双方关系是否还有修复空间？',
-    method: '取六合看关系，乙庚看双方，休门看沟通缓和，值使看实际行动。',
-    signals: ['六合或休门得吉：仍有沟通空间', '乙庚落宫相生或比和：双方基础尚在', '杜门、死门、玄武重：有隔阂、隐瞒或冷处理'],
-    verdict: '六合吉而值使弱，多判断“有修复意愿但行动慢”；六合空亡或被凶门压制，不宜断成稳定复合。',
-    confidence: '高置信条件：六合、双方落宫、沟通门同向，且现实中有回应窗口。降置信条件：六合空亡、玄武重、沟通长期无反馈。',
-    advice: '若关系宫吉而执行宫弱，适合先做低压力沟通；若六合逢空或凶神重，先降低期待，确认事实再谈修复。',
-    verify: ['对方是否愿意在低压力场景回应', '是否出现第三方信息、隐瞒或旧问题反复', '沟通后关系是变轻松还是更僵持'],
-    review: '命中标准：对方回应质量、关系温度、第三方干扰是否按窗口内表现复盘。',
+    purposeParam: '婚姻',
+    sampleOutcome: '对方正面回应并在低压力场景下顺畅交流',
+    title: '感情沟通与关系修复',
+    question: '近期主动破冰沟通，双方关系是否有缓和修复空间？',
+    method: '取六合看关系纽带，休门看柔和沟通通道，乙奇与庚金分看男女双方落宫生克冲合，值使看实际互动落地。',
+    signals: [
+      '乙庚落宫相生或比和、六合休门不空：双方情感底子尚存，具备沟通基础',
+      '乙庚落宫对冲相克或临死门杜门：当下心门紧闭、抵触情绪较重',
+      '六合逢空或乘螣蛇玄武：多有误解猜忌、言不由衷或节奏反复',
+    ],
+    verdict:
+      '乙庚相生而值使偏弱，多为“内心尚有顾念，但现实迈步迟疑”；若乙庚对冲相克且六合逢空，不宜强求短期一步复合。',
+    confidence:
+      '信号集中条件：乙庚相生、休门六合得用且现实仍保持联络渠道。降级条件：完全断联无入口、双方宫位对冲且门迫。',
+    advice:
+      '关系基础尚在而执行门弱时，宜采用轻量、不施压的具体事务切入联系；若对冲死杜明显，先给彼此留出冷静缓冲期，忌高频追问。',
+    verify: [
+      '发出低压力信息后 3–5 天内对方的回复态度与主动度',
+      '交流中是否重提旧账争执（对应惊门/螣蛇）还是趋于平和',
+      '是否顺利达成下一次具体见面或共同事项约定',
+    ],
+    review: '复盘标准：按对方实际回应质量与互动温度客观定级，杜绝自我投射式解读。',
   },
   {
     id: 'travel-negotiation',
     category: '出行',
-    title: '出行与谈判择时',
-    question: '某个时间是否适合出门谈合作？',
-    method: '取开门为出行通道，景门为展示谈判，驿马看移动，值使看路径是否顺。',
-    signals: ['开门、景门同见吉象：适合会面展示', '驿马临吉宫：动中有利', '惊门、白虎临出行宫：防延误、争执或安全问题'],
-    verdict: '开门、景门、驿马同向时，可判断“适合出面推进”；若惊门白虎重，只建议换时或保守安排。',
-    confidence: '高置信条件：开门景门同向、驿马不受凶神压制、对方时间确认。降置信条件：惊门白虎重、行程和议题都不确定。',
-    advice: '若开门宫可用，可安排关键拜访；若出行宫凶，应换时段、预留缓冲或改为线上沟通。',
-    verify: ['出行前是否出现临时改期、延误或路线变化', '对方是否愿意进入实质议题', '谈判后是否产生可执行清单或下一步时间'],
-    review: '命中标准：行程是否顺、谈判是否进入实质、是否形成下一步清单。',
+    purposeParam: '出行',
+    sampleOutcome: '行程准点顺利且会谈形成书面下一步清单',
+    title: '异地差旅与商务洽谈',
+    question: '本周赴外地拜访合作方洽谈业务是否顺畅有效？',
+    method: '取日干为出行人，时干与目的地宫为所办事项，开门景门看会面洽谈，九天与驿马看途程动象。',
+    signals: [
+      '日干时干相生、开门景门得吉：旅途平顺且会谈易切入正题',
+      '目的地宫生日干宫（事来就人）：对方接待积极、配合度较高',
+      '惊门白虎临出行宫或时干逢空：防航班改期、材料遗漏或议题悬而未决',
+    ],
+    verdict:
+      '日时相生配开门驿马，倾向“值得动身当面推进”；若时干空亡或门迫严重，提示单次出访难当场拍板，须定位为前期摸底。',
+    confidence:
+      '信号集中条件：出行人与事项宫相生、值使不空、双方议程已提前书面确认。降级条件：临时起意无议程、五不遇时伴门迫。',
+    advice:
+      '动身前预先锁定核心决策人出席时间并备齐备选交通方案；若盘见文书宫逢空，会后务必在 24 小时内发送纪要锁定共识。',
+    verify: [
+      '出发与返程是否出现临时延误、改签或突发插曲',
+      '关键拍板人是否如约到场并讨论实质条款',
+      '会后一周内是否按纪要推进下一环节',
+    ],
+    review: '复盘标准：综合行程顺畅度、核心议题达成度与后续跟进实效三项核验。',
   },
   {
     id: 'health-recovery',
     category: '健康',
-    title: '健康调养提醒',
-    question: '近期身体状态是否适合继续高强度工作？',
-    method: '取天芮、休门、死门、伤门和坤艮土宫看身体压力，值使看日常执行，太阴九地看恢复条件。',
-    signals: ['天芮、死伤门集中：提示疲劳、旧症或恢复慢', '休门、生门得吉：适合调养和恢复', '白虎临身宫：注意急性损伤和过度消耗'],
-    verdict: '健康盘只判断“风险提醒与调养方向”，不判断疾病名称。天芮凶象集中时，建议优先检查而不是硬扛。',
-    confidence: '高置信条件：天芮、死伤门、身体宫位与现实症状同向。降置信条件：没有症状记录、缺少检查结果、问题描述太泛。',
-    advice: '若健康宫有凶象，建议先降低强度、固定作息，并用检查结果验证；若休门生门可用，可把重点放在恢复节奏而非硬扛。',
-    verify: ['1-7天内睡眠、胃口、疼痛或疲劳是否改善', '是否需要体检或医生建议', '降低强度后状态是否明显回稳'],
-    review: '命中标准：症状、睡眠、检查结果或恢复速度与提醒方向一致。医疗结论以医生为准。',
+    purposeParam: '健康',
+    sampleOutcome: '调整作息并复查后客观体检指标与睡眠明显改善',
+    title: '身心负荷与调养提醒',
+    question: '近期高强度工作下身体疲劳状态能否较快恢复？',
+    method: '取日干与年命看自身元气，天芮看疲劳症结部位，天心与乙奇看医疗调理助力，休门生门看恢复条件。',
+    signals: [
+      '天芮休囚受制或落空（病星反向为利）、休生门生助日干：调养后易恢复',
+      '天芮旺相克日干或伴死门白虎：警示透支较重，不宜继续硬扛熬夜',
+      '天心、乙奇落宫生助日干：规范就医检查或科学作息干预效果良好',
+    ],
+    verdict:
+      '健康类推演仅作“精力负荷提醒与作息调养视角”，严禁用于猜测具体病名。天芮势强克身时，唯一正确动作是及时前往正规医院体检。',
+    confidence:
+      '边界原则：任何盘面信号均下级于临床医学检查与执业医师诊断。',
+    advice:
+      '立即压缩非必要熬夜与高压消耗，按正规体检数据和医嘱安排作息与治疗；切勿因盘面见吉而忽视真实身体不适症状。',
+    verify: [
+      '7 天内睡眠连续性、日间精力与不适感是否客观改善',
+      '正规医院检查指标与医生评估结论',
+      '减负调理方案是否真正落实执行',
+    ],
+    review: '复盘标准：严格以医学复查结果与客观体征为准。',
   },
   {
     id: 'study-rhythm',
     category: '学业',
-    title: '考试与学习节奏',
-    question: '当前复习方式是否适合接下来的考试？',
-    method: '取天辅、景门、开门、巽宫和离宫看学习资源、表达、文书和考试发挥，空亡看计划是否虚。',
-    signals: ['天辅、景门得吉：利学习吸收和表达输出', '开门受制：答题路径或表达方式需要调整', '空亡临文书宫：计划容易停在想法，不易落地'],
-    verdict: '天辅、景门吉时，判断“学习吸收和输出有利”；若文书宫空亡，重点不在能力差，而在计划难落地。',
-    confidence: '高置信条件：天辅景门同向、学习计划具体、7天内可量化复盘。降置信条件：文书宫空亡、任务过多、没有模拟或错题数据。',
-    advice: '若学业宫置信度高，可保持主计划并增加模拟输出；若逢空亡或杜门，先重排复习表，压缩任务，把错题和表达训练放在前面。',
-    verify: ['7天内专注时长是否提高', '错题是否减少并能复述原因', '模拟题分数或口头表达是否出现正反馈'],
-    review: '命中标准：专注时长、错题率、模拟分数、表达反馈至少两项出现同向变化。',
+    purposeParam: '学业',
+    sampleOutcome: '模考成绩稳定达标且核心薄弱题型正确率提升',
+    title: '资格应试与备考节奏',
+    question: '按当前复习方案参加接下来的资格考试能否顺利过关？',
+    method: '本人应试取日干为考生、天辅为考院辅导、景门为试卷发挥、丁奇为答题得分点、值使看复习执行力。',
+    signals: [
+      '天辅、景门、丁奇生助日干且不空：知识吸收扎实、临场表达顺畅',
+      '景门入墓或丁奇逢空：容易出现“平时懂、上场笔下卡壳”或计划流于形式',
+      '日干临天冲或螣蛇：须防审题粗心、时间分配失衡与考前焦虑',
+    ],
+    verdict:
+      '天辅景门得力时，保持既有节奏强化真题输出即可；若文书试卷宫逢空迫，症结不在智商而在模拟输出训练不足。',
+    confidence:
+      '信号集中条件：日干旺相、景门天辅得用且近期模考分数稳定在合格线以上。降级条件：文书宫空亡且缺乏限时真题演练。',
+    advice:
+      '把最后阶段重心从“泛看讲义”转为“限时闭卷模考 + 错题复述”，针对景门/丁奇受阻处重点打磨主观题条理与审题习惯。',
+    verify: [
+      '接下来两次限时全真模考的客观得分与完卷时间',
+      '高频错题本复做时的二次正确率',
+      '正式考试成绩公布结果',
+    ],
+    review: '复盘标准：以模考量化曲线及最终官方成绩单核验。',
   },
 ]
-
-import { Link } from 'react-router-dom'
-
-export function CasesLegacy() {
-  return (
-    <div className="min-h-[80vh] bg-transparent px-4 py-10 text-[var(--qm-ink)] md:py-14">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-9 border-b border-[var(--qm-border)] pb-6">
-          <h1
-            className="text-3xl font-semibold text-[#1c1712] md:text-4xl"
-            style={{ fontFamily: "'Noto Serif SC', 'SimSun', 'STSong', serif" }}
-          >
-            案例分析
-          </h1>
-          <p className="mt-3 max-w-[72ch] leading-7 text-[#554a3f]">
-            这些案例不是神断故事，而是演示如何把问题拆成用神、宫位、风险、行动建议和复盘验证点。看案例时重点看“为什么这样断”，以及后续如何记录结果。
-          </p>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          {CASES.map((item) => (
-            <article key={item.title} className="border border-[var(--qm-border)] bg-[var(--qm-surface)] p-5">
-              <div className="mb-4 border-b border-[var(--qm-border-soft)] pb-4">
-                <h2 className="text-xl font-semibold text-[var(--qm-primary)]">{item.title}</h2>
-                <p className="mt-2 text-sm leading-7 text-[#554a3f]">{item.question}</p>
-              </div>
-
-              <div className="space-y-4">
-                <section>
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">取用方法</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#3e3429]">{item.method}</p>
-                </section>
-                <section>
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">关键盘面信号</h3>
-                  <ul className="mt-2 space-y-2">
-                    {item.signals.map((signal) => (
-                      <li key={signal} className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2 text-sm leading-6 text-[#3e3429]">
-                        {signal}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4">
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">真实判断句</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#3e3429]">{item.verdict}</p>
-                </section>
-                <section className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4">
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">高置信条件</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#3e3429]">{item.confidence}</p>
-                </section>
-                <section className="border border-[rgba(31,97,87,0.3)] bg-[#edf5ef] p-4">
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">建议输出</h3>
-                  <p className="mt-2 text-sm leading-7 text-[#29443e]">{item.advice}</p>
-                </section>
-                <section>
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">复盘验证点</h3>
-                  <ul className="mt-2 space-y-2">
-                    {item.verify.map((point) => (
-                      <li key={point} className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2 text-sm leading-6 text-[#3e3429]">
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section>
-                  <h3 className="text-sm font-bold text-[var(--qm-secondary)]">命中率复盘口径</h3>
-                  <p className="mt-2 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2 text-sm leading-7 text-[#3e3429]">
-                    {item.review}
-                  </p>
-                </section>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default function Cases() {
   const { caseId = '' } = useParams()
@@ -165,45 +165,68 @@ export default function Cases() {
 
   if (!caseId) {
     return (
-      <div className="min-h-[80vh] px-4 py-10 text-[var(--qm-ink)] md:py-14">
+      <div className="min-h-[80vh] px-4 py-10 sm:px-6 md:py-14 animate-fadeIn">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-8 border-b border-[var(--qm-border)] pb-6">
-            <h1
-              className="text-3xl font-semibold text-[#1c1712] md:text-4xl"
-              style={{ fontFamily: "'Noto Serif SC', 'SimSun', 'STSong', serif" }}
-            >
-              案例分析
+          <header className="mb-8 border-b border-[var(--qm-border)] pb-6">
+            <div className="mb-2 text-xs font-semibold tracking-[0.2em] text-[var(--qm-secondary)]">
+              CASE STUDIES · 取用与验证范式
+            </div>
+            <h1 className="text-3xl font-semibold tracking-[0.06em] text-[var(--qm-primary)] md:text-4xl">
+              奇门拆盘与复盘案例库
             </h1>
-            <p className="mt-3 max-w-[68ch] leading-7 text-[#554a3f]">
-              先选择一个与当前问题最接近的案例。列表只保留问题和判断框架，进入详情后再看取用、建议与复盘口径。
+            <p className="mt-3 max-w-[68ch] text-sm leading-7 text-[var(--qm-ink-soft)] sm:text-base">
+              这里的案例不讲玄虚神断，专注演示如何把现实问题拆解为“主用神定位、四害降权、可执行动作与事前验证指标”。
             </p>
-          </div>
+          </header>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {CASES.map((item, index) => (
               <Link
                 key={item.id}
                 to={`/cases/${item.id}`}
-                className="group flex min-h-60 flex-col border border-[var(--qm-border)] bg-[var(--qm-surface)] p-5 transition-colors hover:border-[var(--qm-primary)] hover:bg-[var(--qm-surface-2)]"
+                className="qm-card qm-card-interactive group flex min-h-60 flex-col p-6"
               >
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-bold text-[var(--qm-secondary)]">{String(index + 1).padStart(2, '0')} · {item.category}</span>
-                  <span aria-hidden="true" className="text-lg text-[var(--qm-secondary)] transition-transform group-hover:translate-x-1">→</span>
+                  <span className="qm-serif text-xs font-bold tracking-[0.14em] text-[var(--qm-secondary)]">
+                    范式 {String(index + 1).padStart(2, '0')} · {item.category}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-base text-[var(--qm-secondary)] transition-transform group-hover:translate-x-1"
+                  >
+                    →
+                  </span>
                 </div>
-                <h2 className="mt-7 text-xl font-semibold text-[var(--qm-primary)]">{item.title}</h2>
-                <p className="mt-2 text-sm leading-7 text-[#554a3f]">{item.question}</p>
-                <p className="mt-4 line-clamp-3 text-sm leading-7 text-[var(--qm-ink-soft)]">{item.method}</p>
-                <span className="mt-auto pt-5 text-xs font-bold text-[var(--qm-secondary)]">查看完整推演</span>
+                <h2 className="mt-5 text-xl font-semibold text-[var(--qm-primary)]">{item.title}</h2>
+                <p className="mt-2 text-sm font-medium leading-6 text-[var(--qm-ink)]">{item.question}</p>
+                <p className="mt-3 line-clamp-3 text-xs leading-6 text-[var(--qm-ink-soft)]">{item.method}</p>
+                <span className="mt-auto pt-5 text-xs font-semibold text-[var(--qm-secondary)]">
+                  阅读拆盘与验证标准
+                </span>
               </Link>
             ))}
           </div>
 
-          <section className="mt-8 flex flex-col justify-between gap-4 border border-[var(--qm-border)] bg-[var(--qm-surface-2)] p-6 md:flex-row md:items-center">
+          <section className="qm-card mt-8 flex flex-col justify-between gap-4 p-6 md:flex-row md:items-center">
             <div>
-              <h2 className="text-xl font-semibold text-[var(--qm-primary)]">先理解判断依据</h2>
-              <p className="mt-2 text-sm leading-7 text-[var(--qm-ink-soft)]">案例用于展示方法，不替代现实调查和专业意见。</p>
+              <h2 className="text-lg font-semibold text-[var(--qm-primary)]">
+                想检索《神奇之门》原著 30 局历史书例？
+              </h2>
+              <p className="mt-1.5 text-sm leading-7 text-[var(--qm-ink-soft)]">
+                排盘页底部的“进阶研习与本地案例复盘册”已内置张志春原著结构化书例检索器，支持按事项域与断法标签反查。
+              </p>
             </div>
-            <Link to="/knowledge/judgement-basis" className="shrink-0 border border-[var(--qm-primary)] px-4 py-2.5 text-sm font-bold text-[var(--qm-primary)] transition-colors hover:bg-[var(--qm-primary)] hover:text-[var(--qm-surface)]">查看判断依据</Link>
+            <div className="flex shrink-0 flex-wrap gap-2.5">
+              <Link to="/divination" className="qm-btn-primary px-4 py-2.5 text-xs font-semibold sm:text-sm">
+                前往排盘与原著检索
+              </Link>
+              <Link
+                to="/knowledge/judgement-basis"
+                className="qm-btn-outline px-4 py-2.5 text-xs font-semibold sm:text-sm"
+              >
+                查阅断语规则表
+              </Link>
+            </div>
           </section>
         </div>
       </div>
@@ -212,11 +235,16 @@ export default function Cases() {
 
   if (!selectedCase) {
     return (
-      <div className="min-h-[70vh] px-4 py-10 text-[var(--qm-ink)] md:py-14">
-        <div className="mx-auto max-w-4xl border-b border-[var(--qm-border)] pb-6">
-          <h1 className="text-3xl font-semibold text-[var(--qm-primary)]">没有找到这个案例</h1>
-          <p className="mt-3 text-sm leading-7 text-[var(--qm-ink-soft)]">案例地址可能已经调整，请返回索引重新选择。</p>
-          <Link to="/cases" className="mt-5 inline-flex border-b border-[var(--qm-secondary)] pb-1 text-sm font-bold text-[var(--qm-secondary)]">返回案例索引</Link>
+      <div className="mx-auto min-h-[70vh] max-w-4xl px-4 py-12 sm:px-6">
+        <div className="qm-card p-6">
+          <h1 className="text-2xl font-semibold text-[var(--qm-primary)]">未找到该案例</h1>
+          <p className="mt-2 text-sm text-[var(--qm-ink-soft)]">案例地址可能已更新，请返回案例索引重新选择。</p>
+          <Link
+            to="/cases"
+            className="mt-4 inline-flex text-xs font-semibold text-[var(--qm-secondary)] hover:text-[var(--qm-primary)]"
+          >
+            ← 返回案例索引
+          </Link>
         </div>
       </div>
     )
@@ -225,75 +253,115 @@ export default function Cases() {
   const caseIndex = CASES.findIndex((item) => item.id === selectedCase.id)
   const previousCase = CASES[caseIndex - 1]
   const nextCase = CASES[caseIndex + 1]
+  const tryUrl = `/divination?purpose=${encodeURIComponent(
+    selectedCase.purposeParam
+  )}&question=${encodeURIComponent(selectedCase.question)}&outcome=${encodeURIComponent(
+    selectedCase.sampleOutcome
+  )}`
 
   return (
-    <div className="min-h-[80vh] px-4 py-10 text-[var(--qm-ink)] md:py-14">
+    <div className="min-h-[80vh] px-4 py-10 sm:px-6 md:py-14 animate-fadeIn">
       <article className="mx-auto max-w-4xl">
         <header className="mb-8 border-b border-[var(--qm-border)] pb-6">
-          <div className="mb-3 text-xs font-bold text-[var(--qm-secondary)]">案例 {String(caseIndex + 1).padStart(2, '0')} · {selectedCase.category}</div>
-          <h1
-            className="text-3xl font-semibold text-[#1c1712] md:text-4xl"
-            style={{ fontFamily: "'Noto Serif SC', 'SimSun', 'STSong', serif" }}
-          >
+          <div className="mb-2 text-xs font-semibold tracking-[0.18em] text-[var(--qm-secondary)]">
+            范式 {String(caseIndex + 1).padStart(2, '0')} · {selectedCase.category}类拆盘
+          </div>
+          <h1 className="text-3xl font-semibold tracking-[0.05em] text-[var(--qm-primary)] md:text-4xl">
             {selectedCase.title}
           </h1>
-          <p className="mt-3 text-lg leading-8 text-[#554a3f]">{selectedCase.question}</p>
-          <Link to="/cases" className="mt-5 inline-flex border-b border-[var(--qm-secondary)] pb-1 text-sm font-bold text-[var(--qm-secondary)] transition-colors hover:border-[var(--qm-primary)] hover:text-[var(--qm-primary)]">返回案例索引</Link>
+          <p className="mt-3 text-base font-medium leading-7 text-[var(--qm-ink)] sm:text-lg">
+            示范问句：{selectedCase.question}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link to={tryUrl} className="qm-btn-primary px-4 py-2 text-xs font-semibold sm:text-sm">
+              带入此问法立即实排 →
+            </Link>
+            <Link
+              to="/cases"
+              className="qm-btn-outline px-4 py-2 text-xs font-semibold sm:text-sm"
+            >
+              ← 返回全部案例
+            </Link>
+          </div>
         </header>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="border border-[var(--qm-border)] bg-[var(--qm-surface)] p-5 md:col-span-2">
-            <h2 className="text-lg font-semibold text-[var(--qm-primary)]">取用方法</h2>
-            <p className="mt-3 text-sm leading-7 text-[#3e3429]">{selectedCase.method}</p>
+          <section className="qm-card p-5 md:col-span-2">
+            <h2 className="text-base font-semibold text-[var(--qm-primary)]">一、取用神方法</h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--qm-ink-soft)]">{selectedCase.method}</p>
           </section>
 
-          <section className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-5">
-            <h2 className="text-lg font-semibold text-[var(--qm-primary)]">关键盘面信号</h2>
-            <ul className="mt-3 space-y-3">
-              {selectedCase.signals.map((signal) => <li key={signal} className="border-t border-[var(--qm-border-soft)] pt-3 text-sm leading-7 text-[#3e3429] first:border-t-0 first:pt-0">{signal}</li>)}
+          <section className="qm-card p-5">
+            <h2 className="text-base font-semibold text-[var(--qm-primary)]">二、关键盘面信号对照</h2>
+            <ul className="mt-3 space-y-2.5">
+              {selectedCase.signals.map((signal) => (
+                <li
+                  key={signal}
+                  className="border-t border-[var(--qm-border-soft)] pt-2.5 text-sm leading-7 text-[var(--qm-ink-soft)] first:border-t-0 first:pt-0"
+                >
+                  · {signal}
+                </li>
+              ))}
             </ul>
           </section>
 
-          <section className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-5">
-            <h2 className="text-lg font-semibold text-[var(--qm-primary)]">真实判断句</h2>
-            <p className="mt-3 text-sm leading-7 text-[#3e3429]">{selectedCase.verdict}</p>
+          <section className="qm-card p-5">
+            <h2 className="text-base font-semibold text-[var(--qm-primary)]">三、分层次判断口径</h2>
+            <p className="mt-2.5 text-sm leading-7 text-[var(--qm-ink-soft)]">{selectedCase.verdict}</p>
+            <div className="mt-3 border-t border-[var(--qm-border-soft)] pt-3 text-xs leading-6 text-[var(--qm-muted)]">
+              {selectedCase.confidence}
+            </div>
           </section>
 
-          <section className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-5">
-            <h2 className="text-lg font-semibold text-[var(--qm-primary)]">置信条件</h2>
-            <p className="mt-3 text-sm leading-7 text-[#3e3429]">{selectedCase.confidence}</p>
+          <section className="qm-badge-accent p-5 md:col-span-2">
+            <h2 className="text-base font-semibold">四、现实行动策略建议</h2>
+            <p className="mt-2 text-sm leading-7">{selectedCase.advice}</p>
           </section>
 
-          <section className="border border-[rgba(31,97,87,0.3)] bg-[#edf5ef] p-5">
-            <h2 className="text-lg font-semibold text-[var(--qm-secondary)]">建议输出</h2>
-            <p className="mt-3 text-sm leading-7 text-[#29443e]">{selectedCase.advice}</p>
-          </section>
-
-          <section className="border border-[var(--qm-border)] bg-[var(--qm-surface)] p-5 md:col-span-2">
-            <h2 className="text-lg font-semibold text-[var(--qm-primary)]">复盘验证点</h2>
-            <ol className="mt-4 grid gap-3 md:grid-cols-3">
+          <section className="qm-card p-5 md:col-span-2">
+            <h2 className="text-base font-semibold text-[var(--qm-primary)]">五、事前验证指标与复盘标准</h2>
+            <ol className="mt-3 grid gap-3 md:grid-cols-3">
               {selectedCase.verify.map((point, index) => (
-                <li key={point} className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4 text-sm leading-7 text-[#3e3429]">
-                  <span className="mb-2 block text-xs font-bold text-[var(--qm-secondary)]">验证 {index + 1}</span>
+                <li
+                  key={point}
+                  className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4 text-xs leading-6 text-[var(--qm-ink)]"
+                >
+                  <span className="mb-1.5 block font-semibold text-[var(--qm-secondary)]">
+                    观察指标 0{index + 1}
+                  </span>
                   {point}
                 </li>
               ))}
             </ol>
-            <p className="mt-4 border-t border-[var(--qm-border-soft)] pt-4 text-sm leading-7 text-[#7a4a25]">{selectedCase.review}</p>
+            <p className="mt-4 border-t border-[var(--qm-border-soft)] pt-3 text-xs leading-6 text-[var(--qm-muted)]">
+              {selectedCase.review}
+            </p>
           </section>
         </div>
 
         <nav aria-label="案例翻页" className="mt-6 grid gap-3 sm:grid-cols-2">
           {previousCase ? (
-            <Link to={`/cases/${previousCase.id}`} className="border border-[var(--qm-border)] bg-[var(--qm-surface)] p-4 transition-colors hover:border-[var(--qm-primary)]">
-              <span className="block text-xs text-[var(--qm-secondary)]">上一个案例</span>
-              <span className="mt-1 block font-semibold text-[var(--qm-primary)]">{previousCase.title}</span>
+            <Link
+              to={`/cases/${previousCase.id}`}
+              className="qm-card qm-card-interactive p-4"
+            >
+              <span className="block text-xs text-[var(--qm-muted)]">← 上一个范式</span>
+              <span className="mt-1 block text-sm font-semibold text-[var(--qm-primary)]">
+                {previousCase.title}
+              </span>
             </Link>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
           {nextCase && (
-            <Link to={`/cases/${nextCase.id}`} className="border border-[var(--qm-border)] bg-[var(--qm-surface)] p-4 text-right transition-colors hover:border-[var(--qm-primary)]">
-              <span className="block text-xs text-[var(--qm-secondary)]">下一个案例</span>
-              <span className="mt-1 block font-semibold text-[var(--qm-primary)]">{nextCase.title}</span>
+            <Link
+              to={`/cases/${nextCase.id}`}
+              className="qm-card qm-card-interactive p-4 text-right"
+            >
+              <span className="block text-xs text-[var(--qm-muted)]">下一个范式 →</span>
+              <span className="mt-1 block text-sm font-semibold text-[var(--qm-primary)]">
+                {nextCase.title}
+              </span>
             </Link>
           )}
         </nav>
@@ -301,4 +369,3 @@ export default function Cases() {
     </div>
   )
 }
-

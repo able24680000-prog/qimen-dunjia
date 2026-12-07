@@ -41,6 +41,7 @@ def event(stamp, category, question, outcome, *, parties=None, year_life=None, g
         if d is None:
             raise ValueError('请提供有阴阳遁及一至九局的有效局式')
         result['盘头'] = chart_header(d, info)
+        result['盘面'] = d
     elif screenshot is None:
         raise ValueError('需要起局时间或截图转录')
     if screenshot is not None:
@@ -103,7 +104,7 @@ def lifetime(birth, *, order='九宫数序', compare_order=None, gender=None, **
     branch = d['ygz'][1]
     base = stages(branch, order)
     result = {'模式':'终身局','状态':'已排候选盘','出生记录':birth,
-              '盘头':chart_header(d, info),'出生年命':d['ygz'],'起运宫':base[0]['宫'],
+              '盘头':chart_header(d, info),'盘面':d,'出生年命':d['ygz'],'起运宫':base[0]['宫'],
               '宫序':order,'年龄口径':'本法第1至120岁，每15岁一段；映射公历年份前须确认年龄计法',
               '大运':base,'分析':analyze(d, '终身局', gender=gender, year_life=d['ygz'])}
     if compare_order:

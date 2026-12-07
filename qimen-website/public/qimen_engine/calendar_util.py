@@ -301,10 +301,11 @@ def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
     notes = []
     if lon is None:
         lon = 120.0
-        notes.append(f"地点{city or '未提供'}；采用默认经度 120°E，请核对真太阳时边界。")
+        if use_true_solar:
+            notes.append(f"地点{city or '未提供'}；采用默认经度 120°E，请核对真太阳时边界。")
     elif not math.isfinite(lon) or not -180 <= lon <= 180:
         raise ValueError('经度须在 -180 至 180 度之间')
-    if city is not None and city not in CITY_LON and longitude is not None:
+    if use_true_solar and city is not None and city not in CITY_LON and longitude is not None:
         notes.append(f"城市未匹配，按输入经度 {longitude}° 计算。")
     if zi_mode not in ('change', 'keep'):
         raise ValueError('未知的子时换日设置')
@@ -321,16 +322,17 @@ def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
         if abs(current - time_key(*parts)) * 1440 <= 15:
             notes.append(f"接近{term}交节（约15分钟内）；须核实交节时刻并对照两侧候选盘。")
     if ju:
-        num = int(''.join(ch for ch in ju if ch.isdigit()) or 0)
-        ju_info = {'term': None, 'yin_yang': '阳' if ju.startswith('阳') else '阴',
-                   'ju': num, 'futou': None, 'yuan': None}
+        from pan_engine import parse_ju
+        yg_flag, parsed_num = parse_ju(ju)
+        ju_info = {'term': None, 'yin_yang': '阳' if yg_flag else '阴',
+                   'ju': parsed_num or 0, 'futou': None, 'yuan': None}
         ju_name = ju
     else:
         ju_info = determine_ju(y, m, d, hour=h + mi / 60.0, day_ganzhi=bz['day'])
         ju_name = ju_str(ju_info)
 
     dd = pan(gz, ju_name)
-    info = {'bazi': bz, 'ganzhi': gz, 'ju_name': ju_name,
+    info = {'bazi': bz, 'ganzhi': gz, 'ju_name': ju_name, 'ju': ju_info.get('ju'),
             'term': ju_info.get('term'), 'yuan': ju_info.get('yuan'),
             'futou': ju_info.get('futou'), 'longitude': lon,
             'city': city, 'zi_mode': zi_mode, 'use_true_solar': use_true_solar}
