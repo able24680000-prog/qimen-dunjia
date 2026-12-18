@@ -7,6 +7,42 @@ import {
   yearToGanzhiPreview,
 } from '../../lib/aiFollowUp'
 
+const PALACE_NAME_TO_NUM = {
+  坎一宫: 1, 坎1: 1,
+  坤二宫: 2, 坤2: 2,
+  震三宫: 3, 震3: 3,
+  巽四宫: 4, 巽4: 4,
+  乾六宫: 6, 乾6: 6,
+  兑七宫: 7, 兑7: 7,
+  艮八宫: 8, 艮8: 8,
+  离九宫: 9, 离9: 9,
+}
+
+const PALACE_LINK_RE = /(坎一宫|坤二宫|震三宫|巽四宫|乾六宫|兑七宫|艮八宫|离九宫|坎1|坤2|震3|巽4|乾6|兑7|艮8|离9)/g
+
+function renderPalaceLinks(text, onFocusPalace) {
+  if (!text || !onFocusPalace) return text
+  const str = String(text)
+  const parts = str.split(PALACE_LINK_RE)
+  if (parts.length === 1) return str
+  return parts.map((part, idx) => {
+    const num = PALACE_NAME_TO_NUM[part]
+    if (!num) return part
+    return (
+      <button
+        key={`${part}-${idx}`}
+        type="button"
+        onClick={() => onFocusPalace(num)}
+        title={`点击高亮并查看上方${part}`}
+        className="mx-0.5 inline-flex items-baseline gap-0.5 border-b border-dashed border-[var(--qm-primary)] font-semibold text-[var(--qm-primary)] transition-colors hover:bg-[var(--qm-surface-2)]"
+      >
+        <span>{part}</span>
+        <span aria-hidden="true" className="text-[10px] leading-none">↗</span>
+      </button>
+    )
+  })
+}
+
 export default function VerdictAnalysisSection({
   result,
   loading,
@@ -19,6 +55,8 @@ export default function VerdictAnalysisSection({
   yearChangeBanner,
   setYearChangeBanner,
   onUpdateYearLife,
+  onFocusPalace,
+  embedded = false,
 }) {
   const verdict = result?.verdict
   const st = result?.structured
@@ -146,17 +184,29 @@ export default function VerdictAnalysisSection({
     .replace(/由 LLM 复核/g, '需结合现实条件人工复核')
 
   return (
-    <section className="qm-card p-5 sm:p-7 animate-fadeIn" aria-label="奇门预测分析结果">
-      {/* 顶部问项摘要条 */}
-      <div className="mb-5 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs sm:text-sm">
+    <section
+      className={embedded ? 'animate-fadeIn' : 'qm-card p-5 sm:p-7 animate-fadeIn'}
+      aria-label="奇门预测分析结果"
+    >
+      {/* 紧贴九宫底部的核心定调与问项摘要条 */}
+      <div
+        className={
+          embedded
+            ? 'mx-4 border-y border-[var(--qm-border)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs sm:mx-6 sm:text-sm'
+            : 'mb-5 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs sm:text-sm'
+        }
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-medium text-[var(--qm-ink)]">
+          <div className="min-w-0 flex-1 font-medium text-[var(--qm-ink)]">
             <span className="font-semibold text-[var(--qm-primary)]">【{verdict.tag}】</span>
-            {result.question
-              ? result.question
-              : `按 ${result.time}（${result.header?.ju_name || ''}）起局推演当前时局走势`}
+            <span>{verdict.headline}</span>
+            {result.question && (
+              <span className="mt-1 block text-xs text-[var(--qm-muted)]">
+                所问：{result.question}
+              </span>
+            )}
           </div>
-          <span className={`px-3 py-1 text-xs font-semibold ${badgeClass}`}>
+          <span className={`shrink-0 px-3 py-1 text-xs font-semibold ${badgeClass}`}>
             {verdict.tendencyLabel}
           </span>
         </div>
@@ -166,74 +216,81 @@ export default function VerdictAnalysisSection({
             {result.gender && <span>求测性别：{result.gender}</span>}
             {selfMeta && (
               <span className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-0.5">
-                本人年命：{selfMeta.label}（落{selfMeta.palace}）
+                本人年命：{selfMeta.label}（落{renderPalaceLinks(selfMeta.palace, onFocusPalace)}）
               </span>
             )}
             {targetMeta && (
               <span className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-0.5">
-                对方年命：{targetMeta.label}（落{targetMeta.palace}）
+                对方年命：{targetMeta.label}（落{renderPalaceLinks(targetMeta.palace, onFocusPalace)}）
               </span>
             )}
           </div>
         )}
       </div>
 
-      {yearChangeBanner && (
-        <div className="qm-badge-accent mb-5 px-4 py-2.5 text-xs leading-6">
-          {yearChangeBanner}
-        </div>
-      )}
-
-      {/* 标题栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--qm-primary)] pb-3">
-        <div>
-          <h2 className="qm-serif text-xl font-bold text-[var(--qm-primary)]">玄枢智能断盘分析结果</h2>
-          <p className="mt-0.5 text-xs text-[var(--qm-muted)]">{verdict.headline}</p>
-        </div>
-        {loading && <span className="text-xs text-[var(--qm-secondary)] animate-pulse">正在重新推演…</span>}
-      </div>
-
-      {/* 一、核心预测结论 */}
-      <div className="mt-5">
-        <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">预测结论</h3>
-        <p className="mt-2 text-sm leading-7 text-[var(--qm-ink)] sm:text-[15px] sm:leading-8">
-          {verdict.conclusion}
-        </p>
-      </div>
-
-      {/* 二、分条分析依据 */}
-      <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
-        <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">分析依据</h3>
-        <div className="mt-3.5 space-y-5">
-          {(verdict.grounds || []).map((group) => (
-            <div key={group.title} className="space-y-2">
-              <h4 className="text-sm font-semibold text-[var(--qm-ink)]">{group.title}</h4>
-              <ul className="space-y-2 pl-4 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
-                {(group.bullets || []).map((bullet, idx) => (
-                  <li key={idx} className="list-disc">
-                    {bullet}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 三、行动建议与应期提示 */}
-      <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
-        <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">玄枢提示与行动建议</h3>
-        {verdict.adviceIntro && (
-          <p className="mt-2 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
-            {verdict.adviceIntro}
-          </p>
+      <div className={embedded ? 'px-4 pt-5 pb-6 sm:px-6' : ''}>
+        {yearChangeBanner && (
+          <div className="qm-badge-accent mb-5 px-4 py-2.5 text-xs leading-6">
+            {yearChangeBanner}
+          </div>
         )}
-        <div className="mt-3 space-y-2 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4 text-xs leading-6 text-[var(--qm-ink)] sm:text-sm sm:leading-7">
-          {(verdict.actions || []).map((act, idx) => (
-            <p key={idx}>{act}</p>
-          ))}
+
+        {/* 标题栏 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--qm-border)] pb-3">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 className="qm-serif text-lg font-bold text-[var(--qm-primary)] sm:text-xl">
+              玄枢智能断盘分析结果
+            </h2>
+            {onFocusPalace && (
+              <span className="text-[11px] text-[var(--qm-muted)]">
+                点击文中宫名（如 离九宫↗）可高亮定位上方宫格
+              </span>
+            )}
+          </div>
+          {loading && <span className="text-xs text-[var(--qm-secondary)] animate-pulse">正在重新推演…</span>}
         </div>
-      </div>
+
+        {/* 一、核心预测结论 */}
+        <div className="mt-5">
+          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">预测结论</h3>
+          <p className="mt-2 text-sm leading-7 text-[var(--qm-ink)] sm:text-[15px] sm:leading-8">
+            {renderPalaceLinks(verdict.conclusion, onFocusPalace)}
+          </p>
+        </div>
+
+        {/* 二、分条分析依据 */}
+        <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
+          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">分析依据</h3>
+          <div className="mt-3.5 space-y-5">
+            {(verdict.grounds || []).map((group) => (
+              <div key={group.title} className="space-y-2">
+                <h4 className="text-sm font-semibold text-[var(--qm-ink)]">{group.title}</h4>
+                <ul className="space-y-2 pl-4 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
+                  {(group.bullets || []).map((bullet, idx) => (
+                    <li key={idx} className="list-disc">
+                      {renderPalaceLinks(bullet, onFocusPalace)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 三、行动建议与应期提示 */}
+        <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
+          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">玄枢提示与行动建议</h3>
+          {verdict.adviceIntro && (
+            <p className="mt-2 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
+              {verdict.adviceIntro}
+            </p>
+          )}
+          <div className="mt-3 space-y-2 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4 text-xs leading-6 text-[var(--qm-ink)] sm:text-sm sm:leading-7">
+            {(verdict.actions || []).map((act, idx) => (
+              <p key={idx}>{renderPalaceLinks(act, onFocusPalace)}</p>
+            ))}
+          </div>
+        </div>
 
       {/* 四、快捷切换年命重断条（参考图改年命体验） */}
       <div className="mt-6 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4">
@@ -437,6 +494,7 @@ export default function VerdictAnalysisSection({
       <p className="mt-5 border-t border-[var(--qm-border-soft)] pt-3 text-xs leading-6 text-[var(--qm-muted)]">
         {verdict.disclaimer}
       </p>
+      </div>
     </section>
   )
 }

@@ -228,6 +228,17 @@ export default function Divination() {
     }
   }, [result])
 
+  const handleFocusPalace = useCallback(
+    (palaceNum) => {
+      const target = result?.cells?.find((c) => Number(c.palace) === Number(palaceNum))
+      if (!target) return
+      setSelectedCell(target)
+      const el = document.getElementById(`palace-cell-${target.palace}`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    },
+    [result]
+  )
+
   const mainSymbolName = result?.scope?.主用神
   const mainSymbolPalace =
     mainSymbolName && result?.structured?.locate ? result.structured.locate[mainSymbolName] : null
@@ -290,50 +301,50 @@ export default function Divination() {
           {loading && !result && <EngineLoadingCard progress={engineProgress} />}
 
           {result && (
-            <>
-              {/* 1. 盘头信息卡（位置不变） */}
-              <section className="qm-card p-5" aria-label="盘头信息">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-[var(--qm-primary)]">盘头总览</h2>
+            <article className="qm-card overflow-hidden">
+              {/* 1. 盘头总览 + 右上角轻巧快捷工具 */}
+              <section
+                className="border-b border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-4 sm:px-6"
+                aria-label="盘头信息"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="qm-serif text-base font-bold text-[var(--qm-primary)] sm:text-lg">
+                      {result.header.ju_name}
+                      {result.header.term ? ` · ${result.header.term}` : '（手工定局）'}
+                    </h2>
+                    <span className="qm-serif border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-0.5 text-xs font-medium text-[var(--qm-ink)]">
+                      {result.header.ganzhi}
+                    </span>
                     {loading && (
                       <span className="text-xs text-[var(--qm-secondary)] animate-pulse">推演更新中…</span>
                     )}
                   </div>
-                  <span className="text-xs text-[var(--qm-muted)]">{result.timeConvention}</span>
+                  <ChartActions
+                    compact
+                    result={result}
+                    gridRef={gridRef}
+                    saved={saved}
+                    onSave={handleSaveToCasebook}
+                  />
                 </div>
 
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4">
-                  <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2">
-                    <div className="text-[11px] text-[var(--qm-muted)]">四柱干支</div>
-                    <div className="qm-serif mt-0.5 text-sm font-semibold text-[var(--qm-ink)]">
-                      {result.header.ganzhi}
-                    </div>
-                  </div>
-                  <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2">
-                    <div className="text-[11px] text-[var(--qm-muted)]">局式与节气</div>
-                    <div className="qm-serif mt-0.5 text-sm font-semibold text-[var(--qm-primary)]">
-                      {result.header.ju_name}
-                      {result.header.term ? ` · ${result.header.term}` : '（手工定局）'}
-                    </div>
-                  </div>
-                  <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2">
-                    <div className="text-[11px] text-[var(--qm-muted)]">值符 / 值使</div>
-                    <div className="mt-0.5 text-sm font-semibold text-[var(--qm-ink)]">
-                      {result.header.值符.join('·')} / {result.header.值使.join('·')}
-                    </div>
-                  </div>
-                  <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-3 py-2">
-                    <div className="text-[11px] text-[var(--qm-muted)]">旬首与旬空</div>
-                    <div className="mt-0.5 text-sm font-semibold text-[var(--qm-ink)]">
-                      {result.header.旬首}旬（空 {result.header.旬空地支}）
-                    </div>
-                  </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[var(--qm-muted)]">
+                  <span>
+                    值符：<b className="font-semibold text-[var(--qm-ink)]">{result.header.值符.join('·')}</b>
+                  </span>
+                  <span>
+                    值使：<b className="font-semibold text-[var(--qm-ink)]">{result.header.值使.join('·')}</b>
+                  </span>
+                  <span>
+                    旬首：<b className="font-semibold text-[var(--qm-ink)]">{result.header.旬首}旬（空 {result.header.旬空地支}）</b>
+                  </span>
+                  <span className="sm:ml-auto">{result.timeConvention}</span>
                 </div>
               </section>
 
-              {/* 2. 九宫格盘面与交互宫位拆解（位置不变） */}
-              <section ref={gridRef} className="qm-card p-4 sm:p-6" aria-label="九宫四层盘面">
+              {/* 2. 九宫格盘面与交互宫位拆解（同卡内，位置不变） */}
+              <section ref={gridRef} className="px-4 pt-5 pb-4 sm:px-6" aria-label="九宫四层盘面">
                 <JiuGongGrid
                   cells={result.cells}
                   selectedPalace={selectedCell?.palace}
@@ -355,19 +366,10 @@ export default function Divination() {
                 )}
               </section>
 
-              {/* 3. 盘面导出与存入复盘册操作条 */}
-              <div className="qm-card px-4 py-3">
-                <ChartActions
-                  result={result}
-                  gridRef={gridRef}
-                  saved={saved}
-                  onSave={handleSaveToCasebook}
-                />
-              </div>
-
-              {/* 4. 排盘下方直接展示：预测结论 + 分条分析依据 + 行动建议 + 年命重断/追问 */}
+              {/* 3. 无缝承接：紧贴定调条 + 预测结论 + 分条依据 + 行动建议 + 年命重断/追问 */}
               <VerdictAnalysisSection
                 key={`${result.time}-${result.question}`}
+                embedded
                 result={result}
                 loading={loading}
                 birthYear={birthYear}
@@ -379,19 +381,30 @@ export default function Divination() {
                 yearChangeBanner={yearChangeBanner}
                 setYearChangeBanner={setYearChangeBanner}
                 onUpdateYearLife={handleUpdateYearLifeFromReport}
+                onFocusPalace={handleFocusPalace}
               />
-              {saved && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--qm-border)] bg-[var(--qm-surface)] px-4 py-2.5 text-xs text-[var(--qm-ink-soft)]">
-                  <span>已存入本地复盘册，可随时前往补充现实反馈或使用终身局 / 截图核盘。</span>
-                  <Link
-                    to="/tools?tab=cases"
-                    className="font-semibold text-[var(--qm-primary)] underline-offset-4 hover:underline"
-                  >
-                    前往复盘工具查看 →
-                  </Link>
-                </div>
-              )}
-            </>
+
+              {/* 4. 自然收尾：读完断语后的完整导出与存入复盘册操作栏 */}
+              <footer className="border-t border-[var(--qm-border)] bg-[var(--qm-surface-2)]/70 px-4 py-4 sm:px-6">
+                <ChartActions
+                  result={result}
+                  gridRef={gridRef}
+                  saved={saved}
+                  onSave={handleSaveToCasebook}
+                />
+                {saved && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-3.5 py-2 text-xs text-[var(--qm-ink-soft)]">
+                    <span>已存入本地复盘册，可随时前往补充现实反馈或使用终身局 / 截图核盘。</span>
+                    <Link
+                      to="/tools?tab=cases"
+                      className="font-semibold text-[var(--qm-primary)] underline-offset-4 hover:underline"
+                    >
+                      前往复盘工具查看 →
+                    </Link>
+                  </div>
+                )}
+              </footer>
+            </article>
           )}
         </div>
       </div>

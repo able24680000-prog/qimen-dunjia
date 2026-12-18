@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 
-export default function ChartActions({ result, gridRef, saved, onSave }) {
+export default function ChartActions({ result, gridRef, saved, onSave, compact = false }) {
   const [feedback, setFeedback] = useState('')
   const [savingImage, setSavingImage] = useState(false)
 
@@ -75,6 +75,50 @@ export default function ChartActions({ result, gridRef, saved, onSave }) {
     if (ok) notify('已存入浏览器本地复盘册')
     else notify('保存失败，请检查浏览器存储空间')
   }, [onSave])
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={handleCopy}
+          title="复制盘面与预测结论"
+          className="qm-btn-outline bg-[var(--qm-surface)] px-2.5 py-1 text-xs font-medium"
+        >
+          复制
+        </button>
+        <button
+          type="button"
+          disabled={savingImage}
+          onClick={handleSaveImage}
+          title="导出九宫盘高清图片"
+          className="qm-btn-outline bg-[var(--qm-surface)] px-2.5 py-1 text-xs font-medium disabled:opacity-50"
+        >
+          {savingImage ? '生成中…' : '存图'}
+        </button>
+        {(result?.verdict || result?.report) && (
+          <button
+            type="button"
+            disabled={saved}
+            onClick={handleSaveCase}
+            title="存入本地复盘册"
+            className={`px-2.5 py-1 text-xs font-semibold ${
+              saved
+                ? 'qm-badge-accent cursor-default'
+                : 'border border-[var(--qm-primary)] bg-[var(--qm-surface)] text-[var(--qm-primary)] transition-colors hover:bg-[var(--qm-primary)] hover:text-[var(--qm-on-primary)]'
+            }`}
+          >
+            {saved ? '✓ 已存' : '存入复盘'}
+          </button>
+        )}
+        {feedback && (
+          <span role="status" className="qm-badge-accent px-2 py-0.5 text-[11px] font-medium animate-fadeIn">
+            {feedback}
+          </span>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

@@ -143,8 +143,15 @@ def run_smoke(live_pyodide=False):
             question_box.fill('明天天气怎么样')
             page.get_by_role('button', name='立即预测').click()
             page.get_by_text('问晴雨气象').wait_for(timeout=30000)
-            verdict_text = page.locator('section[aria-label="奇门预测分析结果"]').inner_text()
+            verdict_section = page.locator('section[aria-label="奇门预测分析结果"]')
+            verdict_text = verdict_section.inner_text()
             assert '天蓬' in verdict_text and '天英' in verdict_text, 'Weather verdict missing 天蓬/天英'
+
+            # 3b. Click palace link inside verdict -> highlights corresponding gridcell
+            palace_btn = verdict_section.locator('button[title^="点击高亮并查看上方"]').first
+            palace_btn.wait_for(timeout=5000)
+            palace_btn.click()
+            assert page.locator('[role="gridcell"][aria-pressed="true"]').count() == 1, 'Expected palace cell to be highlighted'
 
             # 4. Save to casebook -> navigate to /tools?tab=cases -> verify persisted record
             page.get_by_role('button', name='存入本地复盘册').click()
