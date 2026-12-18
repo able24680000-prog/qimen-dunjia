@@ -262,10 +262,11 @@ export default function Divination() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+      {/* 上区：左表单(4) + 右完整九宫盘(8)，保留九宫原尺寸不压扁，底边自然齐平 */}
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
         {/* 左栏：参数表单 */}
-        <aside className="order-2 lg:order-1 lg:col-span-4">
-          <div className="qm-card p-5 lg:sticky lg:top-20">
+        <aside className="order-2 flex flex-col lg:order-1 lg:col-span-4">
+          <div className="qm-card flex-1 p-5">
             <h2 className="mb-4 text-base font-semibold text-[var(--qm-primary)]">预测时间与问项</h2>
             <TimeSelectorForm
               onSubmit={runDivination}
@@ -284,8 +285,8 @@ export default function Divination() {
           </div>
         </aside>
 
-        {/* 右栏：上方九宫排盘（位置保持不变） + 下方预测结论/依据/建议 */}
-        <div className="order-1 space-y-5 lg:order-2 lg:col-span-8">
+        {/* 右栏：盘头 + 完整九宫四层盘面 */}
+        <div className="order-1 flex flex-col space-y-5 lg:order-2 lg:col-span-8">
           {error && (
             <div role="alert" className="qm-badge-danger p-4 text-sm leading-6">
               {error}
@@ -301,7 +302,7 @@ export default function Divination() {
           {loading && !result && <EngineLoadingCard progress={engineProgress} />}
 
           {result && (
-            <article className="qm-card overflow-hidden">
+            <article className="qm-card flex-1 overflow-hidden">
               {/* 1. 盘头总览 + 右上角轻巧快捷工具 */}
               <section
                 className="border-b border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-4 sm:px-6"
@@ -343,8 +344,8 @@ export default function Divination() {
                 </div>
               </section>
 
-              {/* 2. 九宫格盘面与交互宫位拆解（同卡内，位置不变） */}
-              <section ref={gridRef} className="px-4 pt-5 pb-4 sm:px-6" aria-label="九宫四层盘面">
+              {/* 2. 完整九宫四层盘面与交互宫位拆解（保持原尺寸，不压扁） */}
+              <section ref={gridRef} className="px-4 py-5 sm:px-6" aria-label="九宫四层盘面">
                 <JiuGongGrid
                   cells={result.cells}
                   selectedPalace={selectedCell?.palace}
@@ -365,27 +366,30 @@ export default function Divination() {
                   />
                 )}
               </section>
+            </article>
+          )}
+        </div>
+      </div>
 
-              {/* 3. 无缝承接：紧贴定调条 + 预测结论 + 分条依据 + 行动建议 + 年命重断/追问 */}
-              <VerdictAnalysisSection
-                key={`${result.time}-${result.question}`}
-                embedded
-                result={result}
-                loading={loading}
-                birthYear={birthYear}
-                setBirthYear={setBirthYear}
-                targetBirthYear={targetBirthYear}
-                setTargetBirthYear={setTargetBirthYear}
-                gender={gender}
-                setGender={setGender}
-                yearChangeBanner={yearChangeBanner}
-                setYearChangeBanner={setYearChangeBanner}
-                onUpdateYearLife={handleUpdateYearLifeFromReport}
-                onFocusPalace={handleFocusPalace}
-              />
-
-              {/* 4. 自然收尾：读完断语后的完整导出与存入复盘册操作栏 */}
-              <footer className="border-t border-[var(--qm-border)] bg-[var(--qm-surface-2)]/70 px-4 py-4 sm:px-6">
+      {/* 下区：全宽 12 栏断语总卷（消除左侧空洞，左 7 栏结论依据 / 右 5 栏建议与追问） */}
+      {result && (
+        <div className="mt-6">
+          <VerdictAnalysisSection
+            key={`${result.time}-${result.question}`}
+            result={result}
+            loading={loading}
+            birthYear={birthYear}
+            setBirthYear={setBirthYear}
+            targetBirthYear={targetBirthYear}
+            setTargetBirthYear={setTargetBirthYear}
+            gender={gender}
+            setGender={setGender}
+            yearChangeBanner={yearChangeBanner}
+            setYearChangeBanner={setYearChangeBanner}
+            onUpdateYearLife={handleUpdateYearLifeFromReport}
+            onFocusPalace={handleFocusPalace}
+            footer={
+              <>
                 <ChartActions
                   result={result}
                   gridRef={gridRef}
@@ -403,11 +407,11 @@ export default function Divination() {
                     </Link>
                   </div>
                 )}
-              </footer>
-            </article>
-          )}
+              </>
+            }
+          />
         </div>
-      </div>
+      )}
     </div>
   )
 }

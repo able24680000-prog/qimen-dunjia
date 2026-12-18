@@ -56,7 +56,7 @@ export default function VerdictAnalysisSection({
   setYearChangeBanner,
   onUpdateYearLife,
   onFocusPalace,
-  embedded = false,
+  footer = null,
 }) {
   const verdict = result?.verdict
   const st = result?.structured
@@ -185,25 +185,27 @@ export default function VerdictAnalysisSection({
 
   return (
     <section
-      className={embedded ? 'animate-fadeIn' : 'qm-card p-5 sm:p-7 animate-fadeIn'}
+      className="qm-card overflow-hidden animate-fadeIn"
       aria-label="奇门预测分析结果"
     >
-      {/* 紧贴九宫底部的核心定调与问项摘要条 */}
-      <div
-        className={
-          embedded
-            ? 'mx-4 border-y border-[var(--qm-border)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs sm:mx-6 sm:text-sm'
-            : 'mb-5 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs sm:text-sm'
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 flex-1 font-medium text-[var(--qm-ink)]">
-            <span className="font-semibold text-[var(--qm-primary)]">【{verdict.tag}】</span>
-            <span>{verdict.headline}</span>
+      {/* 全宽顶部定调总栏 */}
+      <div className="border-b border-[var(--qm-border)] bg-[var(--qm-surface-2)] px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="qm-serif text-lg font-bold text-[var(--qm-primary)] sm:text-xl">
+                玄枢智能断盘分析结果
+              </h2>
+              <p className="text-xs font-medium text-[var(--qm-ink)] sm:text-sm">
+                <span className="font-semibold text-[var(--qm-primary)]">【{verdict.tag}】</span>
+                {verdict.headline}
+              </p>
+              {loading && (
+                <span className="text-xs text-[var(--qm-secondary)] animate-pulse">正在重新推演…</span>
+              )}
+            </div>
             {result.question && (
-              <span className="mt-1 block text-xs text-[var(--qm-muted)]">
-                所问：{result.question}
-              </span>
+              <p className="mt-1 text-xs text-[var(--qm-muted)]">所问：{result.question}</p>
             )}
           </div>
           <span className={`shrink-0 px-3 py-1 text-xs font-semibold ${badgeClass}`}>
@@ -212,7 +214,7 @@ export default function VerdictAnalysisSection({
         </div>
 
         {(selfMeta || targetMeta || result.gender) && (
-          <div className="mt-2 flex flex-wrap gap-2 border-t border-[var(--qm-border-soft)] pt-2 text-xs text-[var(--qm-ink-soft)]">
+          <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[var(--qm-border-soft)] pt-2.5 text-xs text-[var(--qm-ink-soft)]">
             {result.gender && <span>求测性别：{result.gender}</span>}
             {selfMeta && (
               <span className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-2 py-0.5">
@@ -228,273 +230,274 @@ export default function VerdictAnalysisSection({
         )}
       </div>
 
-      <div className={embedded ? 'px-4 pt-5 pb-6 sm:px-6' : ''}>
-        {yearChangeBanner && (
-          <div className="qm-badge-accent mb-5 px-4 py-2.5 text-xs leading-6">
-            {yearChangeBanner}
-          </div>
-        )}
-
-        {/* 标题栏 */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--qm-border)] pb-3">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h2 className="qm-serif text-lg font-bold text-[var(--qm-primary)] sm:text-xl">
-              玄枢智能断盘分析结果
-            </h2>
-            {onFocusPalace && (
-              <span className="text-[11px] text-[var(--qm-muted)]">
-                点击文中宫名（如 离九宫↗）可高亮定位上方宫格
-              </span>
-            )}
-          </div>
-          {loading && <span className="text-xs text-[var(--qm-secondary)] animate-pulse">正在重新推演…</span>}
+      {yearChangeBanner && (
+        <div className="qm-badge-accent border-b border-[var(--qm-border-soft)] px-5 py-2.5 text-xs leading-6 sm:px-6">
+          {yearChangeBanner}
         </div>
+      )}
 
-        {/* 一、核心预测结论 */}
-        <div className="mt-5">
-          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">预测结论</h3>
-          <p className="mt-2 text-sm leading-7 text-[var(--qm-ink)] sm:text-[15px] sm:leading-8">
-            {renderPalaceLinks(verdict.conclusion, onFocusPalace)}
-          </p>
-        </div>
+      {/* 主体：桌面端 7:5 双栏均衡排布，移动端自动单列顺排 */}
+      <div className="grid grid-cols-1 divide-y divide-[var(--qm-border-soft)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        {/* 左 7 栏：核心预测结论 + 1/2/3/4 分条依据 + 专业参数核验 */}
+        <div className="space-y-6 p-5 sm:p-6 lg:col-span-7">
+          <div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">预测结论</h3>
+              {onFocusPalace && (
+                <span className="text-[11px] text-[var(--qm-muted)]">
+                  点击文中宫名（如 离九宫↗）可高亮定位上方宫格
+                </span>
+              )}
+            </div>
+            <p className="mt-2.5 text-sm leading-7 text-[var(--qm-ink)] sm:text-[15px] sm:leading-8">
+              {renderPalaceLinks(verdict.conclusion, onFocusPalace)}
+            </p>
+          </div>
 
-        {/* 二、分条分析依据 */}
-        <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
-          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">分析依据</h3>
-          <div className="mt-3.5 space-y-5">
-            {(verdict.grounds || []).map((group) => (
-              <div key={group.title} className="space-y-2">
-                <h4 className="text-sm font-semibold text-[var(--qm-ink)]">{group.title}</h4>
-                <ul className="space-y-2 pl-4 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
-                  {(group.bullets || []).map((bullet, idx) => (
-                    <li key={idx} className="list-disc">
-                      {renderPalaceLinks(bullet, onFocusPalace)}
-                    </li>
-                  ))}
-                </ul>
+          <div className="border-t border-[var(--qm-border-soft)] pt-5">
+            <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">分析依据</h3>
+            <div className="mt-3.5 space-y-5">
+              {(verdict.grounds || []).map((group) => (
+                <div key={group.title} className="space-y-2">
+                  <h4 className="text-sm font-semibold text-[var(--qm-ink)]">{group.title}</h4>
+                  <ul className="space-y-2 pl-4 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
+                    {(group.bullets || []).map((bullet, idx) => (
+                      <li key={idx} className="list-disc">
+                        {renderPalaceLinks(bullet, onFocusPalace)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {(st || cleanReport) && (
+            <details className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)]">
+              <summary className="cursor-pointer px-4 py-2.5 text-xs font-semibold text-[var(--qm-primary)]">
+                展开专业盘面参数核验（主用神计分基线 · 全局盘眼 · 应期候选 · v2.6 数据包）
+              </summary>
+              <div className="space-y-3 border-t border-[var(--qm-border-soft)] p-4 text-xs leading-6">
+                {st && scope && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3">
+                      <div className="font-semibold text-[var(--qm-primary)]">用神与计分基线</div>
+                      <p className="mt-1 text-[var(--qm-ink)]">
+                        问项：{scope.问项} ｜ 主用神：{scope.主用神 || '待核'}
+                        {scope.主用神宫 ? `（落${scope.主用神宫}）` : ''}
+                      </p>
+                      {st.tendency && (
+                        <p className="mt-1 text-[var(--qm-ink-soft)]">
+                          规则倾向：{st.tendency.倾向}（综合得分 {st.tendency.得分 > 0 ? `+${st.tendency.得分}` : st.tendency.得分}）
+                        </p>
+                      )}
+                    </div>
+                    <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3">
+                      <div className="font-semibold text-[var(--qm-primary)]">应期候选与盘眼信号</div>
+                      {st.eye?.main && (
+                        <p className="mt-1 text-[var(--qm-ink)]">
+                          [{st.eye.main.level}] {st.eye.main.tag}：{st.eye.main.desc}
+                        </p>
+                      )}
+                      <p className="mt-1 text-[var(--qm-ink-soft)]">
+                        {st.yingqi?.应期线索?.length
+                          ? st.yingqi.应期线索.join('；')
+                          : '结合现实业务或相处节点分步核验'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {cleanReport && (
+                  <pre className="overflow-x-auto border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3 whitespace-pre-wrap break-words font-sans text-xs leading-6 text-[var(--qm-ink)]">
+                    {cleanReport}
+                  </pre>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 三、行动建议与应期提示 */}
-        <div className="mt-6 border-t border-[var(--qm-border-soft)] pt-5">
-          <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">玄枢提示与行动建议</h3>
-          {verdict.adviceIntro && (
-            <p className="mt-2 text-xs leading-6 text-[var(--qm-ink-soft)] sm:text-sm sm:leading-7">
-              {verdict.adviceIntro}
-            </p>
+            </details>
           )}
-          <div className="mt-3 space-y-2 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4 text-xs leading-6 text-[var(--qm-ink)] sm:text-sm sm:leading-7">
-            {(verdict.actions || []).map((act, idx) => (
-              <p key={idx}>{renderPalaceLinks(act, onFocusPalace)}</p>
-            ))}
+        </div>
+
+        {/* 右 5 栏：玄枢提示与行动建议 + 年命重断 + 继续追问 */}
+        <div className="space-y-5 bg-[var(--qm-surface-2)]/40 p-5 sm:p-6 lg:col-span-5">
+          <div>
+            <h3 className="text-sm font-bold tracking-[0.06em] text-[var(--qm-primary)]">玄枢提示与行动建议</h3>
+            {verdict.adviceIntro && (
+              <p className="mt-2 text-xs leading-6 text-[var(--qm-ink-soft)]">
+                {verdict.adviceIntro}
+              </p>
+            )}
+            <div className="mt-3 space-y-2.5 border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-4 text-xs leading-6 text-[var(--qm-ink)] sm:text-sm sm:leading-7">
+              {(verdict.actions || []).map((act, idx) => (
+                <p key={idx}>{renderPalaceLinks(act, onFocusPalace)}</p>
+              ))}
+            </div>
           </div>
-        </div>
 
-      {/* 四、快捷切换年命重断条（参考图改年命体验） */}
-      <div className="mt-6 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--qm-primary)]">
-            结合出生年命微调重断（输入四位年份自动换算干支，如 1997 / 1999 / 1964）
-          </span>
-        </div>
-        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-4">
-          <input
-            type="text"
-            maxLength={12}
-            value={birthYear}
-            onChange={(e) => setBirthYear(e.target.value)}
-            placeholder="本人出生年 如 1997"
-            className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-3 py-2 text-xs text-[var(--qm-ink)]"
-          />
-          <input
-            type="text"
-            maxLength={12}
-            value={targetBirthYear}
-            onChange={(e) => setTargetBirthYear(e.target.value)}
-            placeholder="对方出生年 如 1995"
-            className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-3 py-2 text-xs text-[var(--qm-ink)]"
-          />
-          <select
-            value={gender}
-            onChange={(e) => setGender(e.target.value)}
-            className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-3 py-2 text-xs text-[var(--qm-ink)]"
-          >
-            <option value="">本人性别（不限）</option>
-            <option value="女">女</option>
-            <option value="男">男</option>
-          </select>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleApplyYearLife(birthYear, targetBirthYear, gender)}
-            className="qm-btn-primary px-3 py-2 text-xs font-semibold disabled:opacity-50"
-          >
-            结合新年命重断
-          </button>
-        </div>
-      </div>
-
-      {/* 五、继续追问（默认本地即时盘面应答 + 预留 AI 大模型追问接口） */}
-      <div className="mt-5 border-t border-[var(--qm-border-soft)] pt-5">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--qm-primary)]">
-            针对本盘继续追问（支持问应期时间、有利方位、对方心态、资金风控，或输入“年命改为1999”）
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowAiModal((v) => !v)}
-            className="text-xs font-medium text-[var(--qm-secondary)] hover:text-[var(--qm-primary)]"
-          >
-            {aiConfig.enabled ? '● AI 大模型接口已启用（设置）' : '⚙ AI 追问接口设置（预留）'}
-          </button>
-        </div>
-
-        {showAiModal && (
-          <div className="mb-3 space-y-2.5 border border-[var(--qm-border)] bg-[var(--qm-surface-2)] p-3.5 text-xs">
-            <div className="font-semibold text-[var(--qm-primary)]">
-              预留 AI 大模型深度追问接口（兼容 DeepSeek / 通义千问 / OpenAI 接口协议）
+          {/* 快捷切换年命重断 */}
+          <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-4">
+            <div className="text-xs font-semibold text-[var(--qm-primary)]">
+              结合出生年命微调重断（如 1997 / 1999 / 1964）
             </div>
-            <p className="text-[var(--qm-muted)]">
-              默认关闭时使用内置本地奇门引擎即时应答（免 Key、零延迟）。开启后将把本局权威排盘数据包发送至您配置的接口进行多轮自由对话（密钥仅保存在当前浏览器本地）。
-            </p>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
               <input
                 type="text"
-                value={aiConfig.apiUrl}
-                onChange={(e) => setAiConfig((c) => ({ ...c, apiUrl: e.target.value }))}
-                placeholder="https://api.deepseek.com/v1/chat/completions"
-                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="password"
-                value={aiConfig.apiKey}
-                onChange={(e) => setAiConfig((c) => ({ ...c, apiKey: e.target.value }))}
-                placeholder="输入 API Key (sk-...)"
-                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
+                maxLength={12}
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
+                placeholder="本人出生年 如 1997"
+                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-2 text-xs text-[var(--qm-ink)]"
               />
               <input
                 type="text"
-                value={aiConfig.model}
-                onChange={(e) => setAiConfig((c) => ({ ...c, model: e.target.value }))}
-                placeholder="模型名 如 deepseek-chat"
-                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
+                maxLength={12}
+                value={targetBirthYear}
+                onChange={(e) => setTargetBirthYear(e.target.value)}
+                placeholder="对方出生年 如 1995"
+                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-2 text-xs text-[var(--qm-ink)]"
               />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-[var(--qm-ink)]">
-                <input
-                  type="checkbox"
-                  checked={aiConfig.enabled}
-                  onChange={(e) => setAiConfig((c) => ({ ...c, enabled: e.target.checked }))}
-                />
-                <span>启用外部 AI 大模型回答追问</span>
-              </label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-2 text-xs text-[var(--qm-ink)]"
+              >
+                <option value="">本人性别（不限）</option>
+                <option value="女">女</option>
+                <option value="男">男</option>
+              </select>
               <button
                 type="button"
-                onClick={() => {
-                  saveAiConfig(aiConfig)
-                  setShowAiModal(false)
-                }}
-                className="qm-btn-primary px-3 py-1.5 text-xs font-semibold"
+                disabled={loading}
+                onClick={() => handleApplyYearLife(birthYear, targetBirthYear, gender)}
+                className="qm-btn-primary px-3 py-2 text-xs font-semibold disabled:opacity-50"
               >
-                保存接口配置
+                结合新年命重断
               </button>
             </div>
           </div>
-        )}
 
-        {followHistory.length > 0 && (
-          <div className="mb-3 space-y-2.5">
-            {followHistory.map((item, index) => (
-              <div
-                key={index}
-                className={
-                  item.role === 'user'
-                    ? 'ml-auto max-w-[88%] border border-[var(--qm-accent-border)] bg-[var(--qm-accent-soft)] px-3.5 py-2 text-xs text-[var(--qm-ink)] sm:text-sm'
-                    : 'border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-4 py-3 text-xs leading-6 whitespace-pre-wrap text-[var(--qm-ink)] sm:text-sm sm:leading-7'
-                }
+          {/* 针对本盘继续追问 */}
+          <div className="border-t border-[var(--qm-border-soft)] pt-4">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--qm-primary)]">
+                针对本盘继续追问
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAiModal((v) => !v)}
+                className="text-xs font-medium text-[var(--qm-secondary)] hover:text-[var(--qm-primary)]"
               >
-                {item.content}
+                {aiConfig.enabled ? '● AI 接口已启用' : '⚙ AI 接口设置'}
+              </button>
+            </div>
+
+            {showAiModal && (
+              <div className="mb-3 space-y-2.5 border border-[var(--qm-border)] bg-[var(--qm-surface)] p-3.5 text-xs">
+                <div className="font-semibold text-[var(--qm-primary)]">
+                  预留 AI 大模型深度追问接口（OpenAI 兼容协议）
+                </div>
+                <p className="text-[var(--qm-muted)]">
+                  默认使用内置本地奇门引擎即时应答（免 Key、零延迟）。开启后密钥仅保存在当前浏览器本地。
+                </p>
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={aiConfig.apiUrl}
+                    onChange={(e) => setAiConfig((c) => ({ ...c, apiUrl: e.target.value }))}
+                    placeholder="https://api.deepseek.com/v1/chat/completions"
+                    className="w-full border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="password"
+                      value={aiConfig.apiKey}
+                      onChange={(e) => setAiConfig((c) => ({ ...c, apiKey: e.target.value }))}
+                      placeholder="API Key (sk-...)"
+                      className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={aiConfig.model}
+                      onChange={(e) => setAiConfig((c) => ({ ...c, model: e.target.value }))}
+                      placeholder="模型 如 deepseek-chat"
+                      className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[var(--qm-ink)]">
+                    <input
+                      type="checkbox"
+                      checked={aiConfig.enabled}
+                      onChange={(e) => setAiConfig((c) => ({ ...c, enabled: e.target.checked }))}
+                    />
+                    <span>启用外部 AI 回答</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveAiConfig(aiConfig)
+                      setShowAiModal(false)
+                    }}
+                    className="qm-btn-primary px-3 py-1.5 text-xs font-semibold"
+                  >
+                    保存配置
+                  </button>
+                </div>
               </div>
-            ))}
+            )}
+
+            {followHistory.length > 0 && (
+              <div className="mb-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                {followHistory.map((item, index) => (
+                  <div
+                    key={index}
+                    className={
+                      item.role === 'user'
+                        ? 'ml-auto max-w-[90%] border border-[var(--qm-accent-border)] bg-[var(--qm-accent-bg)] px-3 py-2 text-xs text-[var(--qm-ink)]'
+                        : 'border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] px-3.5 py-2.5 text-xs leading-6 whitespace-pre-wrap text-[var(--qm-ink)]'
+                    }
+                  >
+                    {item.content}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form onSubmit={handleSendFollowUp} className="flex gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={followInput}
+                  onChange={(e) => setFollowInput(e.target.value)}
+                  placeholder="问应期、方位、对方态度或“年命改为1999”"
+                  className="w-full border border-[var(--qm-border)] bg-[var(--qm-surface)] px-3 py-2 pr-12 text-xs text-[var(--qm-ink)]"
+                />
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[var(--qm-muted)]">
+                  {followInput.length}/200
+                </span>
+              </div>
+              <button
+                type="submit"
+                disabled={followLoading || !followInput.trim()}
+                className="qm-btn-primary shrink-0 px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {followLoading ? '推演中…' : '发送追问'}
+              </button>
+            </form>
           </div>
+        </div>
+      </div>
+
+      {/* 全宽收尾底栏：完整导出、存入复盘册与免责声明 */}
+      <footer className="border-t border-[var(--qm-border)] bg-[var(--qm-surface-2)]/70 px-5 py-4 sm:px-6">
+        {footer}
+        {verdict.disclaimer && (
+          <p className="mt-3 border-t border-[var(--qm-border-soft)] pt-2.5 text-xs leading-6 text-[var(--qm-muted)]">
+            {verdict.disclaimer}
+          </p>
         )}
-
-        <form onSubmit={handleSendFollowUp} className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <input
-              type="text"
-              maxLength={200}
-              value={followInput}
-              onChange={(e) => setFollowInput(e.target.value)}
-              placeholder="有疑问？继续追问（例如：大概什么时候有转机？需要注意哪个方位？对方心里怎么想？）"
-              className="w-full border border-[var(--qm-border)] bg-[var(--qm-bg)] px-3.5 py-2.5 pr-14 text-xs text-[var(--qm-ink)] sm:text-sm"
-            />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[var(--qm-muted)]">
-              {followInput.length}/200
-            </span>
-          </div>
-          <button
-            type="submit"
-            disabled={followLoading || !followInput.trim()}
-            className="qm-btn-primary shrink-0 px-5 py-2.5 text-xs font-semibold disabled:opacity-50 sm:text-sm"
-          >
-            {followLoading ? '推演中…' : '发送追问'}
-          </button>
-        </form>
-      </div>
-
-      {/* 底层专业核验折叠区（保留应期候选与 v2.6 数据包核对，默认收起不干扰阅读） */}
-      {(st || cleanReport) && (
-        <details className="mt-5 border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)]">
-          <summary className="cursor-pointer px-4 py-2.5 text-xs font-semibold text-[var(--qm-primary)]">
-            展开专业盘面参数核验（主用神计分基线 · 全局盘眼 · 应期候选 · v2.6 数据包）
-          </summary>
-          <div className="space-y-3 border-t border-[var(--qm-border-soft)] p-4 text-xs leading-6">
-            {st && scope && (
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3">
-                  <div className="font-semibold text-[var(--qm-primary)]">用神与计分基线</div>
-                  <p className="mt-1 text-[var(--qm-ink)]">
-                    问项：{scope.问项} ｜ 主用神：{scope.主用神 || '待核'}
-                    {scope.主用神宫 ? `（落${scope.主用神宫}）` : ''}
-                  </p>
-                  {st.tendency && (
-                    <p className="mt-1 text-[var(--qm-ink-soft)]">
-                      规则倾向：{st.tendency.倾向}（综合得分 {st.tendency.得分 > 0 ? `+${st.tendency.得分}` : st.tendency.得分}）
-                    </p>
-                  )}
-                </div>
-                <div className="border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3">
-                  <div className="font-semibold text-[var(--qm-primary)]">应期候选与盘眼信号</div>
-                  {st.eye?.main && (
-                    <p className="mt-1 text-[var(--qm-ink)]">
-                      [{st.eye.main.level}] {st.eye.main.tag}：{st.eye.main.desc}
-                    </p>
-                  )}
-                  <p className="mt-1 text-[var(--qm-ink-soft)]">
-                    {st.yingqi?.应期线索?.length
-                      ? st.yingqi.应期线索.join('；')
-                      : '结合现实业务或相处节点分步核验'}
-                  </p>
-                </div>
-              </div>
-            )}
-            {cleanReport && (
-              <pre className="overflow-x-auto border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3 whitespace-pre-wrap break-words font-sans text-xs leading-6 text-[var(--qm-ink)]">
-                {cleanReport}
-              </pre>
-            )}
-          </div>
-        </details>
-      )}
-
-      <p className="mt-5 border-t border-[var(--qm-border-soft)] pt-3 text-xs leading-6 text-[var(--qm-muted)]">
-        {verdict.disclaimer}
-      </p>
-      </div>
+      </footer>
     </section>
   )
 }
