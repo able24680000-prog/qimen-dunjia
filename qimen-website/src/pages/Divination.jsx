@@ -10,11 +10,11 @@ import {
   DEFAULT_QUESTION_BY_PURPOSE,
   DEFAULT_OUTCOME_BY_PURPOSE,
   PURPOSE_OPTIONS,
-  CASEBOOK_KEY,
   inferPurposeFromQuestion,
   beijingClock,
   formatStamp,
 } from '../components/divination/divinationUtils'
+import { appendCasebookRecord } from '../lib/casebookStorage'
 import { safeId } from '../lib/lunar'
 import { runQimen } from '../lib/browserEngine'
 
@@ -201,13 +201,11 @@ export default function Divination() {
   const handleSaveToCasebook = useCallback(() => {
     if (!result?.verdict && !result?.report) return false
     try {
-      const existing = JSON.parse(localStorage.getItem(CASEBOOK_KEY) || '[]')
-      const list = Array.isArray(existing) ? existing : []
       const v = result.verdict
       const summaryText = v
         ? `【${v.tag} · ${v.tendencyLabel}】${v.conclusion}\n\n建议：\n${(v.actions || []).join('\n')}`
         : result.report
-      list.unshift({
+      appendCasebookRecord({
         id: safeId(),
         kind: '事前判断',
         source: '在线预测',
@@ -219,7 +217,6 @@ export default function Divination() {
         invalid: '待观察期满核对',
         createdAt: new Date().toISOString(),
       })
-      localStorage.setItem(CASEBOOK_KEY, JSON.stringify(list.slice(0, 200)))
       setSaved(true)
       return true
     } catch {

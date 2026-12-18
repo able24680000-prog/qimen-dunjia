@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: /sitemap.xml
-
+Sitemap: https://able24680000-prog.github.io/qimen-dunjia/sitemap.xml

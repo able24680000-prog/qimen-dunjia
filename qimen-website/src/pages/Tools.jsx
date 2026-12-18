@@ -80,7 +80,6 @@ export default function Tools() {
           <AdvancedShijia
             key={activeTab}
             mode={activeTab}
-            casebookVersion={0}
             initialTime={defaultTime}
           />
         </div>

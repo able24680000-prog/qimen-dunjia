@@ -3,8 +3,15 @@ import { test } from 'node:test'
 import { runQimen } from '../src/lib/browserEngine.js'
 import { calendarBoundaryNotes } from '../src/lib/calendarBoundary.js'
 import {
-  appendCasebookRecord, readCasebook, clearCasebook, CASEBOOK_KEY, CASEBOOK_CHANGED,
+  appendCasebookRecord,
+  writeCasebook,
+  readCasebook,
+  clearCasebook,
+  CASEBOOK_KEY,
+  CASEBOOK_CHANGED,
+  MAX_CASEBOOK_RECORDS,
 } from '../src/lib/casebookStorage.js'
+import { loadAiConfig, saveAiConfig } from '../src/lib/aiFollowUp.js'
 
 test('worker startup failures reject pending requests and the next request starts a fresh worker', async (t) => {
   const instances = []
@@ -35,7 +42,7 @@ test('worker startup failures reject pending requests and the next request start
   }
 })
 
-test('casebook appends latest records, signals changes and clears only the current store', () => {
+test('casebook appends latest records, caps at MAX_CASEBOOK_RECORDS, signals changes and clears only the current store', () => {
   const storage = new Map([['qimen-review-records-v1', 'legacy']])
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const previousWindow = globalThis.window
@@ -52,8 +59,10 @@ test('casebook appends latest records, signals changes and clears only the curre
     appendCasebookRecord({id:'a'})
     appendCasebookRecord({id:'b'})
     assert.deepEqual(readCasebook().map(row => row.id), ['b', 'a'])
+    writeCasebook(Array.from({ length: MAX_CASEBOOK_RECORDS + 5 }, (_, i) => ({ id: `rec-${i}` })))
+    assert.equal(readCasebook().length, MAX_CASEBOOK_RECORDS)
     clearCasebook()
-    assert.equal(changes, 3)
+    assert.equal(changes, 4)
     assert.equal(storage.has(CASEBOOK_KEY), false)
     assert.equal(storage.get('qimen-review-records-v1'), 'legacy')
     storage.set(CASEBOOK_KEY, '{"broken":true}')
@@ -62,6 +71,33 @@ test('casebook appends latest records, signals changes and clears only the curre
   } finally {
     if (original) Object.defineProperty(globalThis,'localStorage',original)
     else delete globalThis.localStorage
+    if (previousWindow) globalThis.window = previousWindow
+    else delete globalThis.window
+  }
+})
+
+test('loadAiConfig disables remote LLM by default and only reads API keys from local browser storage', () => {
+  const storage = new Map()
+  const previousWindow = globalThis.window
+  globalThis.window = {
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+  }
+  try {
+    const empty = loadAiConfig()
+    assert.equal(empty.apiKey, '')
+    assert.equal(empty.enabled, false)
+
+    saveAiConfig({ apiUrl: 'https://example.com/v1/chat/completions', apiKey: '  ', model: 'm1', enabled: true })
+    assert.equal(loadAiConfig().enabled, false)
+
+    saveAiConfig({ apiUrl: 'https://example.com/v1/chat/completions', apiKey: 'sk-local', model: 'm1', enabled: true })
+    const configured = loadAiConfig()
+    assert.equal(configured.apiKey, 'sk-local')
+    assert.equal(configured.enabled, true)
+  } finally {
     if (previousWindow) globalThis.window = previousWindow
     else delete globalThis.window
   }

@@ -2,8 +2,8 @@
  * aiFollowUp.js · 预测报告追问模块（本地盘面智能应答 + 预留大模型 API 接口）
  *
  * 默认无需配置任何 API Key，直接基于当前九宫盘面与 v2.6 断局数据包做本地即时追问解答；
- * 若在环境变量（VITE_LLM_API_URL / VITE_LLM_API_KEY / VITE_LLM_MODEL）或本地接口设置中填入
- * OpenAI 兼容接口（如 DeepSeek / 通义千问 / OpenAI），则自动携带确定性盘面数据包请求大模型深度追问。
+ * 如需开启大模型深度追问，请仅在浏览器「AI 追问接口」本地设置中填入个人 API Key，
+ * 或将 VITE_LLM_API_URL 指向服务端代理地址。为防止静态打包泄露密钥，不再从 VITE_* 环境变量读取 API Key。
  */
 
 const AI_CONFIG_KEY = 'qimen-ai-config-v1'
@@ -39,29 +39,30 @@ export function yearToGanzhiPreview(input) {
 
 export function loadAiConfig() {
   const envUrl = import.meta.env?.VITE_LLM_API_URL || ''
-  const envKey = import.meta.env?.VITE_LLM_API_KEY || ''
   const envModel = import.meta.env?.VITE_LLM_MODEL || 'deepseek-chat'
+  const defaultUrl = envUrl || 'https://api.deepseek.com/v1/chat/completions'
   if (typeof window === 'undefined') {
-    return { apiUrl: envUrl, apiKey: envKey, model: envModel, enabled: Boolean(envUrl && envKey) }
+    return { apiUrl: defaultUrl, apiKey: '', model: envModel, enabled: false }
   }
   try {
     const saved = JSON.parse(window.localStorage.getItem(AI_CONFIG_KEY) || 'null')
     if (saved && typeof saved === 'object') {
+      const apiKey = typeof saved.apiKey === 'string' ? saved.apiKey.trim() : ''
       return {
-        apiUrl: saved.apiUrl || envUrl || 'https://api.deepseek.com/v1/chat/completions',
-        apiKey: saved.apiKey || envKey || '',
-        model: saved.model || envModel || 'deepseek-chat',
-        enabled: Boolean(saved.enabled && (saved.apiKey || envKey)),
+        apiUrl: saved.apiUrl || defaultUrl,
+        apiKey,
+        model: saved.model || envModel,
+        enabled: Boolean(saved.enabled && apiKey),
       }
     }
   } catch {
     // ignore storage parse failure
   }
   return {
-    apiUrl: envUrl || 'https://api.deepseek.com/v1/chat/completions',
-    apiKey: envKey,
+    apiUrl: defaultUrl,
+    apiKey: '',
     model: envModel,
-    enabled: Boolean(envUrl && envKey),
+    enabled: false,
   }
 }
 

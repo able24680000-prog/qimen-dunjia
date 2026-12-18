@@ -134,7 +134,6 @@ export const KNOWLEDGE_QUERY_BY_GEJU_TYPE = {
 }
 
 export const LEGACY_REVIEW_KEY = 'qimen-review-records-v1'
-export const CASEBOOK_KEY = 'shijia-v26-casebook'
 
 export function inferPurposeFromQuestion(question) {
   const q = String(question || '').trim()
