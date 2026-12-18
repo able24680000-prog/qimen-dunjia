@@ -218,6 +218,43 @@ export function answerLocalFollowUp(question, result) {
       .join('\n')
   }
 
+  if (result?.category === '官司' || /官司|诉讼|起诉|开庭|判决|仲裁|调解|和解|维权/.test(q)) {
+    const kaiCell = findCellByRoleOrSymbol(cells, (c) => c.gate === '开门')
+    const jingCell = findCellByRoleOrSymbol(cells, (c) => c.gate === '惊门')
+    const heCell = findCellByRoleOrSymbol(cells, (c) => c.god === '六合')
+    return [
+      `【诉讼与调解博弈核验】`,
+      kaiCell
+        ? `· 裁决审理看开门：落${PALACE_DIR_NAME[kaiCell.palace]}（${kaiCell.summary}${kaiCell.void ? '，逢空提示审理或裁决结果尚有变数' : ''}）。`
+        : '',
+      jingCell
+        ? `· 争讼口舌看惊门：落${PALACE_DIR_NAME[jingCell.palace]}（${jingCell.summary}${jingCell.void ? '，逢空提示口舌压力易缓和' : ''}）。`
+        : '',
+      heCell
+        ? `· 调解空间看六合：落${PALACE_DIR_NAME[heCell.palace]}（${heCell.summary}）。`
+        : '',
+      `· 提示：请以书面证据链与执业律师的专业法律意见为准，理性评估诉讼成本与调解方案。`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+
+  if (result?.category === '出行' || /出行|出差|旅行|航班|高铁|搬家|迁徙|路程/.test(q)) {
+    const kaiCell = findCellByRoleOrSymbol(cells, (c) => c.gate === '开门')
+    const horseCell = findCellByRoleOrSymbol(cells, (c) => c.horse)
+    return [
+      `【出行与行程节奏核验】`,
+      rgCell ? `· 出行人（日干）落${PALACE_DIR_NAME[rgCell.palace]}（${rgCell.summary}）。` : '',
+      kaiCell
+        ? `· 行程通道（开门）落${PALACE_DIR_NAME[kaiCell.palace]}（${kaiCell.summary}${kaiCell.void ? '，逢空提示班次或预约易临时变动' : ''}）。`
+        : '',
+      horseCell ? `· 驿马动星位于${PALACE_DIR_NAME[horseCell.palace]}（临${horseCell.gate}·${horseCell.god}）。` : '',
+      `· 建议提前核对证件、车次及实时气象路况，为中转预留充足缓冲时间。`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+
   return [
     `【针对「${q.slice(0, 32)}」的本盘补充拆解】`,
     rgCell && sgCell

@@ -886,6 +886,89 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
             f"{'宫位逢空或乘玄武，易被遮挡藏匿，宜趁冲实/填实节点重点排查' if pf_main['void'] or pf_main['god']=='玄武' else '未见深藏死结，顺该方位与临近节点积极查找有寻回线索'}。"
         )
 
+    elif category == '官司':
+        kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
+        jing_pal = loc_shen.get('惊门') or _find_gate_palace(d, '惊门') or 7
+        he_pal = loc_shen.get('六合') or next((p for p, g in d['gods'].items() if g == '六合'), 4)
+        geng_pal = loc_shen.get('庚') or real_palace_tp(d, '庚午') or 7
+        pf_kai = _palace_profile(d, det, kai_pal)
+        pf_jing = _palace_profile(d, det, jing_pal)
+        pf_he = _palace_profile(d, det, he_pal)
+        pf_geng = _palace_profile(d, det, geng_pal, '庚')
+        kai_code, kai_rel_txt = _wuxing_interaction(actor_self, label_self, pf_kai, '裁决/审理方（开门）')
+        geng_code, _ = _wuxing_interaction(actor_self, label_self, pf_geng, '对方/争议阻力（庚）')
+        domain_notes.append(
+            f"裁决与审理风向看开门（落{pf_kai['name']}，月令{pf_kai['gateWang']}，{pf_kai['gateRel']}{'，逢空' if pf_kai['void'] else ''}）：{kai_rel_txt}"
+            f"{' 裁决端未见偏向压制，证据链扎实则更有斡旋余地。' if kai_code in ('B生A','比和','同宫') else ' 审理标准偏严或我方诉求举证门槛高，切忌意气用事。' if kai_code == 'B克A' else ''}"
+        )
+        jing_note = (
+            '（逢空亡，争端有雷声大雨点小或中途撤诉调解之象）'
+            if pf_jing['void']
+            else f"（临{pf_jing['god']}·{pf_jing['star']}，过程易生言辞反复）"
+        )
+        domain_notes.append(
+            f"原被告势能与口舌争讼：值符（主动主张方）落{pf_zf['name']}，庚（争议对手/阻力）落{pf_geng['name']}（{'我方宫位克制对方或占主动' if geng_code == 'A克B' else '对方势能较强或反克于我，正面拉锯消耗大' if geng_code == 'B克A' else '双方势均力敌，易陷入胶着'}）；"
+            f"主诉状与口舌的惊门落{pf_jing['name']}{jing_note}。"
+        )
+        domain_notes.append(
+            f"调解和解窗口看六合（落{pf_he['name']}，临{pf_he['gate']}·{pf_he['star']}{'，逢空' if pf_he['void'] else ''}）："
+            f"{'六合临吉门不空，具备通过调解/书面和解降低时间与金钱成本的空间' if pf_he['gate'] in ('休门','生门','开门') and not pf_he['void'] else '六合受空或见阻滞，短期难以轻松私了，需做好规范走法律程序的准备'}。"
+        )
+
+    elif category == '出行':
+        kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
+        horse_pal = d.get('horse')
+        pf_kai = _palace_profile(d, det, kai_pal)
+        pf_horse = _palace_profile(d, det, horse_pal) if horse_pal else None
+        jt_pal = next((p for p, g in d['gods'].items() if g == '九天'), None)
+        jd_pal = next((p for p, g in d['gods'].items() if g == '九地'), None)
+        pf_jt = _palace_profile(d, det, jt_pal) if jt_pal else None
+        pf_jd = _palace_profile(d, det, jd_pal) if jd_pal else None
+        trip_risks = []
+        if actor_self['god'] in ('白虎', '玄武', '螣蛇') or actor_self['gate'] in ('伤门', '惊门', '杜门'):
+            trip_risks.append(f"出行人宫临{actor_self['god']}·{actor_self['gate']}，路途易遇临时延误、路线绕行或证件遗漏")
+        if pf_sg['void'] or pf_kai['void']:
+            trip_risks.append('时干或开门逢旬空，行程班次、预约对接存在改期或临时变动可能')
+        if actor_self['jixing'] or pf_sg['jixing']:
+            trip_risks.append('盘见六仪击刑，驾驶与换乘环节宜放慢节奏、严守交通规则')
+        horse_note = f"（落{pf_horse['name']}·{pf_horse['dir']}，临{pf_horse['gate']}）" if pf_horse else ''
+        domain_notes.append(
+            f"行程通道看开门（落{pf_kai['name']}，{pf_kai['gateRel']}{'，逢空' if pf_kai['void'] else ''}）与驿马动星{horse_note}："
+            + ('；'.join(trip_risks) + '。' if trip_risks else '未见明显阻滞凶格，按计划提前核对班次即可平稳启程。')
+        )
+        if pf_jt and pf_jd:
+            domain_notes.append(
+                f"远行与落脚参考：九天（远行/航空动象）落{pf_jt['name']}（{pf_jt['dir']} · {pf_jt['gate']}），"
+                f"九地（安稳落脚）落{pf_jd['name']}（{pf_jd['dir']} · {pf_jd['gate']}），出行宜优先保留充裕中转缓冲时间。"
+            )
+
+    elif category == '择吉':
+        is_marriage_zeji = bool(re.search(r'婚|嫁|娶|领证|订婚', question or ''))
+        target_gate = '休门' if is_marriage_zeji else '开门'
+        gate_pal = _find_gate_palace(d, target_gate) or 6
+        sheng_pal = _find_gate_palace(d, '生门') or 8
+        pf_tg = _palace_profile(d, det, gate_pal)
+        pf_sm = _palace_profile(d, det, sheng_pal)
+        hard_flags = []
+        if det.get('wubuyu'):
+            hard_flags.append('逢五不遇时（传统择日偏忌急启大事）')
+        if det.get('fuyin_type'):
+            hard_flags.append(f"大局见{det['fuyin_type']}（启动节奏偏慢，利静守不利求快）")
+        if det.get('fanyin_type'):
+            hard_flags.append(f"大局见{det['fanyin_type']}（流程易反复折腾）")
+        if pf_sg['void'] or pf_zs['void']:
+            hard_flags.append('所择时干或值使逢旬空（筹备细节易有遗漏或临场调整）')
+        if pf_sg['jixing'] or pf_zs['gateRel'] == '门迫':
+            hard_flags.append('时干击刑或值使门迫（现场衔接成本偏高）')
+        domain_notes.append(
+            f"所择时刻（时干{sg_stem}落{pf_sg['name']}，值符落{pf_zf['name']}）硬伤排查："
+            + ('发现 ' + '；'.join(hard_flags) + '，建议另选相邻一两个时辰对照择优。' if hard_flags else '未见五不遇时、空亡或明显门迫击刑，属于相对平稳可用的启动时段。')
+        )
+        domain_notes.append(
+            f"吉门配合校验：{target_gate}落{pf_tg['name']}（{pf_tg['dir']}，{pf_tg['gateRel']}{'，逢空' if pf_tg['void'] else ''}），"
+            f"生门落{pf_sm['name']}（{pf_sm['dir']}，{pf_sm['gateRel']}），启动仪式或重要联络可优先围绕对应吉门方位与现实筹备成熟度安排。"
+        )
+
     elif category in ('风水阳宅', '风水阴宅'):
         domain_notes.append(
             f"环境气场核验：{'大局反吟提示居住环境动线杂乱或近期周边变动频繁；' if det.get('fanyin_type') else ''}"
@@ -1019,12 +1102,40 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
     else:
         pace_advice = "1. 先做减法与验证：暂缓大额投入或不可逆承诺，先把盘面暴露的空亡（信息未实）与门迫（流程别扭）逐一核实清楚。"
 
-    actions = [
-        pace_advice,
+    domain_action_map = {
+        '求财': (
+            f"2. 财务风控清单：重点防范{pf_main['name']}「{pf_main['geju']}」提示的资金卡点，涉及投资、合伙或尾款回笼务必先核实书面合同、分期履约与止损上限，切忌凭口头承诺重仓垫资（以上仅作传统文化象数参考，不构成投资建议）。"
+        ),
+        '事业官运': (
+            f"2. 职场推进要点：对照{pf_main['name']}「{pf_main['geju']}」与上级/平台沟通节奏，用可量化业绩和书面方案对齐决策人预期；未拿到正式书面录用或批文前，稳住现有岗位并同步保留备选通道。"
+        ),
+        '考试': (
+            f"2. 备考与临场策略：围绕「{pf_main['geju']}」暴露的薄弱环节做限时真题复盘，重审题规范与基础得分点，考前保证作息稳定、减少无效焦虑。"
+        ),
+        '官司': (
+            f"2. 证据与法务风控：第一时间整理并固定合同、转账、沟通记录等客观书面证据，理性评估诉讼周期成本与庭外调解方案；涉及具体法律程序与权益主张，请务必咨询执业律师并依法维权。"
+        ),
+        '出行': (
+            f"2. 行程安全预案：出发前复核证件、班次与当地实时天气交通预警，为换乘与天气变动预留充足缓冲时间，自驾与夜间赶路务必把安全放在首位。"
+        ),
+        '走失': (
+            f"2. 现实排查路线：可先结合「{pf_main['dir']}（{pf_main['name']} · {pf_main['io']}）」方位由近及远复查常去场所、调取沿途监控并联系物业/熟人协助；若涉及人员走失或贵重失物，请第一时间报警并配合警方搜寻。"
+        ),
+        '择吉': (
+            f"2. 择时实操建议：若当前时辰存在空亡、门迫或五不遇时，建议在同一天或相近日期多排一两个备选时段横向对比；仪式与开工排期最终仍以参与各方时间充裕、筹备充分为先。"
+        ),
+    }
+    second_action = domain_action_map.get(
+        category,
         (
             f"2. 规避盘面短板：重点防范{pf_main['name']}「{pf_main['geju']}」与「{pf_main['god']}·{pf_main['gate']}」提示的卡点——"
-            f"{'涉及资金合作务必分期绑定履约条款，留足安全垫' if category == '求财' else '沟通中重事实数据、少做情绪化对抗，关键节点提前准备备选方案'}。"
+            f"沟通中重事实数据、少做情绪化对抗，关键节点提前准备备选方案。"
         ),
+    )
+
+    actions = [
+        pace_advice,
+        second_action,
         f"3. 应期与时间节奏参考：{_timing_text(pkg, d)}",
     ]
 

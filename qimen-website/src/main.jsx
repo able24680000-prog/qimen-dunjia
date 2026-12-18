@@ -24,3 +24,12 @@ createRoot(document.getElementById('root')).render(
     </HashRouter>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = `${import.meta.env.BASE_URL || '/'}sw.js`
+    navigator.serviceWorker.register(swUrl).catch(() => {
+      // ignore SW registration failure (e.g. private browsing restrictions)
+    })
+  })
+}

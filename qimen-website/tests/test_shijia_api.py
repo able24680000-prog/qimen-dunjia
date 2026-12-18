@@ -203,6 +203,34 @@ class VerdictNarrativeTest(unittest.TestCase):
         for off_topic in ('单据文书', '所谋事项', '审批签约', '主客换位'):
             self.assertNotIn(off_topic, full_text)
 
+    def test_domain_verdicts_include_specialized_analysis_and_actions(self):
+        cases = [
+            ('官司', '这个合同纠纷起诉胜诉机会如何？', ('裁决与审理风向', '惊门', '六合', '执业律师')),
+            ('出行', '下周出差乘高铁出行是否顺畅？', ('行程通道看开门', '驿马', '缓冲时间')),
+            ('择吉', '这个时辰开业择日是否合适？', ('硬伤排查', '吉门配合校验', '备选时段')),
+            ('求财', '短期合作投资项目的回款与利润如何？', ('利润看生门', '本金甲子戊', '不构成投资建议')),
+            ('事业官运', '近期申请晋升新岗位是否顺利？', ('岗位与平台看开门', '年干太岁', '职场推进要点')),
+            ('考试', '这次资格考试发挥和录取前景如何？', ('天辅星', '景门', '备考与临场策略')),
+            ('走失', '手机在商场丢了能找回来吗？', ('目标方位与远近线索', '现实排查路线')),
+        ]
+        for category, question, expected_tokens in cases:
+            with self.subTest(category=category):
+                res = run_analysis({
+                    'mode': 'event',
+                    'time': '2026-06-22 14:30',
+                    'category': category,
+                    'question': question,
+                    'outcome': '结合现实节点复盘验证',
+                })
+                v = res['verdict']
+                full_text = ' '.join(
+                    [v['tag'], v['headline'], v['conclusion']]
+                    + [b for g in v['grounds'] for b in ([g['title']] + g['bullets'])]
+                    + v['actions']
+                )
+                for token in expected_tokens:
+                    self.assertIn(token, full_text)
+
     def test_invalid_birth_year_rejected(self):
         for bad in ('1850', '甲卯'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
