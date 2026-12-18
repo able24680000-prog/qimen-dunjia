@@ -1247,7 +1247,7 @@ def _build_weather_verdict(d, pkg, question):
     diff = rain_score - sun_score
 
     if diff >= 2:
-        tendency_level = 'negative'
+        tendency_level = 'caution'
         tendency_label = '水汽偏重 · 有降水可能'
         headline = '盘面水汽与雨师信号占优，天气偏阴湿、存在降雨或阵雨可能'
         if convective:
@@ -1263,7 +1263,7 @@ def _build_weather_verdict(d, pkg, question):
                 '（注：奇门测晴雨属传统象数推演，不替代专业气象预报，出行请以实时天气预报为准。）'
             )
     elif diff <= -2:
-        tendency_level = 'positive'
+        tendency_level = 'good'
         tendency_label = '偏晴朗 · 少雨见日'
         headline = '盘面晴象（天英/景门）占优、雨师偏弱，整体偏向晴好或多云见日'
         conclusion = (

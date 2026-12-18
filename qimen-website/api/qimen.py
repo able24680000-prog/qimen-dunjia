@@ -205,9 +205,6 @@ def run_analysis(data):
     public_verdict = data.get('presentation') == 'conclusion'
     if public_verdict and not horizon:
         horizon = question_window(question)
-    public_verdict = data.get('presentation') == 'conclusion'
-    if public_verdict and not horizon:
-        horizon = question_window(question)
     gender = data.get('gender') or None
     if gender not in (None,'男','女'): raise ValueError('性别选项无效。')
     year_life = parsed_self_yl['gz'] if parsed_self_yl else None

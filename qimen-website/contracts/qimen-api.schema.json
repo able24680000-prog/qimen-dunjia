@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://able24680000-prog.github.io/qimen-dunjia/contracts/qimen-api.schema.json",
+  "title": "Qimen Dunjia Unified API Response Contract",
+  "description": "Formal data contract between Python qimen_engine/api/qimen.py and the React frontend.",
+  "$defs": {
+    "header": {
+      "type": "object",
+      "required": ["ganzhi", "ju_name"],
+      "properties": {
+        "ganzhi": { "type": "string", "minLength": 1 },
+        "ju_name": { "type": "string", "minLength": 1 },
+        "term": { "type": ["string", "null"] },
+        "input_notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "keyingItem": {
+      "type": "object",
+      "required": ["组合", "格局", "吉凶"],
+      "properties": {
+        "组合": { "type": "string", "minLength": 1 },
+        "格局": { "type": "string", "minLength": 1 },
+        "吉凶": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "required": [
+        "palace",
+        "heaven",
+        "earth",
+        "star",
+        "gate",
+        "god",
+        "void",
+        "horse",
+        "jixing",
+        "rumu",
+        "menpo",
+        "fuyin",
+        "fanyin",
+        "roles",
+        "keying",
+        "summary"
+      ],
+      "properties": {
+        "palace": { "type": "integer", "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+        "heaven": { "type": "array", "items": { "type": "string" } },
+        "earth": { "type": "array", "items": { "type": "string" } },
+        "star": { "type": "string" },
+        "gate": { "type": "string" },
+        "god": { "type": "string" },
+        "void": { "type": "boolean" },
+        "horse": { "type": "boolean" },
+        "jixing": { "type": "boolean" },
+        "rumu": { "type": "boolean" },
+        "menpo": { "type": "boolean" },
+        "fuyin": { "type": "boolean" },
+        "fanyin": { "type": "boolean" },
+        "innerOuter": { "type": "string" },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "keying": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/keyingItem" }
+        },
+        "summary": { "type": "string" }
+      }
+    },
+    "verdictGround": {
+      "type": "object",
+      "required": ["title", "bullets"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "bullets": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": [
+        "tag",
+        "headline",
+        "tendencyLabel",
+        "tendencyLevel",
+        "conclusion",
+        "grounds",
+        "adviceIntro",
+        "actions",
+        "timingSummary"
+      ],
+      "properties": {
+        "tag": { "type": "string", "minLength": 1 },
+        "headline": { "type": "string", "minLength": 1 },
+        "tendencyLabel": { "type": "string", "minLength": 1 },
+        "tendencyLevel": { "type": "string", "enum": ["good", "neutral", "caution"] },
+        "conclusion": { "type": "string", "minLength": 1 },
+        "grounds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/verdictGround" }
+        },
+        "adviceIntro": { "type": "string", "minLength": 1 },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "timingSummary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "chartResponse": {
+      "type": "object",
+      "required": ["mode", "version", "header", "cells", "timeConvention", "verdict"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["chart"] },
+        "version": { "type": "string", "minLength": 1 },
+        "header": { "$ref": "#/$defs/header" },
+        "cells": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "timeConvention": { "type": "string", "minLength": 1 },
+        "verdict": { "$ref": "#/$defs/verdict" }
+      }
+    },
+    "eventResponse": {
+      "type": "object",
+      "required": [
+        "mode",
+        "version",
+        "timeConvention",
+        "header",
+        "category",
+        "categoryInferred",
+        "scope",
+        "cells",
+        "structured",
+        "verdict",
+        "report"
+      ],
+      "properties": {
+        "mode": { "type": "string", "enum": ["event", "manual"] },
+        "version": { "type": "string", "minLength": 1 },
+        "timeConvention": { "type": "string", "minLength": 1 },
+        "header": { "$ref": "#/$defs/header" },
+        "category": { "type": "string", "minLength": 1 },
+        "categoryInferred": { "type": "boolean" },
+        "scope": { "type": "object" },
+        "timingNote": { "type": "string" },
+        "cells": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "structured": {
+          "type": "object",
+          "required": ["locate", "veto"],
+          "properties": {
+            "locate": { "type": "object" },
+            "veto": { "type": "array" },
+            "rgSgRel": { "type": "string" }
+          }
+        },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "report": { "type": "string", "minLength": 1 }
+      }
+    },
+    "compareResponse": {
+      "type": "object",
+      "required": ["mode", "header", "timeConvention", "source", "targets", "note"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["compare"] },
+        "header": { "$ref": "#/$defs/header" },
+        "timeConvention": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/cell" },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reviewResponse": {
+      "type": "object",
+      "required": ["mode", "header", "review", "timeConvention"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["review"] },
+        "header": { "$ref": "#/$defs/header" },
+        "review": {
+          "type": "object",
+          "required": ["状态", "一致", "差异", "未读或未提供"],
+          "properties": {
+            "状态": { "type": "string", "minLength": 1 },
+            "一致": { "type": "array" },
+            "差异": { "type": "array" },
+            "未读或未提供": { "type": "array" }
+          }
+        },
+        "timeConvention": { "type": "string", "minLength": 1 }
+      }
+    },
+    "casesResponse": {
+      "type": "object",
+      "required": ["mode", "status", "basis", "items"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["cases"] },
+        "status": { "type": "string", "minLength": 1 },
+        "basis": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "point", "note", "basis", "tags"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "title": { "type": "string", "minLength": 1 },
+              "point": { "type": "string" },
+              "note": { "type": "string" },
+              "basis": { "type": "string" },
+              "tags": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "lifetimeResponse": {
+      "type": "object",
+      "required": ["mode", "header", "cells", "timeConvention", "status", "yearLife", "order", "ageNote", "stages", "report"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["lifetime"] },
+        "header": { "$ref": "#/$defs/header" },
+        "cells": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "timeConvention": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "minLength": 1 },
+        "yearLife": { "type": "string", "minLength": 1 },
+        "order": { "type": "string", "minLength": 1 },
+        "ageNote": { "type": "string", "minLength": 1 },
+        "stages": { "type": "array", "minItems": 1 },
+        "report": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

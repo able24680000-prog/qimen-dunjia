@@ -17,7 +17,8 @@
     "verify:knowledge": "node scripts/verify-knowledge.mjs",
     "knowledge:update": "node scripts/update-judgement-table.mjs",
     "verify:lint": "node scripts/verify-lint.mjs",
-    "verify:browser-modules": "node --test tests/*.test.mjs"
+    "verify:browser-modules": "node --test tests/*.test.mjs",
+    "verify:e2e": "python3 -B tests/e2e/smoke.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",
