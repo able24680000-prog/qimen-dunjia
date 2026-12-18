@@ -19,11 +19,17 @@ async function bootPyodide() {
   throw lastError || new Error('Pyodide CDN 不可达')
 }
 
+function reportProgress(stage, percent) {
+  self.postMessage({ type: 'progress', stage, percent })
+}
+
 let ready
 async function start() {
   const basePath = import.meta.env?.BASE_URL || '/'
   const root = new URL(basePath, self.location.origin)
+  reportProgress('runtime', 32)
   const py = await bootPyodide()
+  reportProgress('engine', 68)
   py.FS.mkdirTree('/project/qimen_engine')
   py.FS.mkdirTree('/project/api')
   const names = ['analyze.py','pan_engine.py','calendar_util.py','workflow.py','event_scope.py','prediction_conclusion.py','verdict_narrative.py','chart_review.py','original_cases.py','shenqi_cases.sqlite']
@@ -51,6 +57,7 @@ self.onmessage = ({ data }) => {
       return
     }
     try {
+      reportProgress('compute', 92)
       py.globals.set('_qimen_input', JSON.stringify(data.input))
       const result = JSON.parse(await py.runPythonAsync('json.dumps(run_analysis(json.loads(_qimen_input)),ensure_ascii=False)'))
       self.postMessage({ id, result })

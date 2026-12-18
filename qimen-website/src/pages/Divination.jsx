@@ -5,6 +5,7 @@ import ChartActions from '../components/ChartActions'
 import PalaceInspectionCard from '../components/divination/PalaceInspectionCard'
 import TimeSelectorForm from '../components/divination/TimeSelectorForm'
 import VerdictAnalysisSection from '../components/divination/VerdictAnalysisSection'
+import EngineLoadingCard from '../components/divination/EngineLoadingCard'
 import {
   CATEGORY_MAP,
   DEFAULT_QUESTION_BY_PURPOSE,
@@ -16,7 +17,7 @@ import {
 } from '../components/divination/divinationUtils'
 import { appendCasebookRecord } from '../lib/casebookStorage'
 import { safeId } from '../lib/lunar'
-import { runQimen } from '../lib/browserEngine'
+import { runQimen, subscribeEngineProgress } from '../lib/browserEngine'
 
 export default function Divination() {
   const [params] = useSearchParams()
@@ -36,8 +37,11 @@ export default function Divination() {
   const [error, setError] = useState('')
   const [hint, setHint] = useState('')
   const [loading, setLoading] = useState(true)
+  const [engineProgress, setEngineProgress] = useState({ stage: 'runtime', percent: 32 })
   const [selectedCell, setSelectedCell] = useState(null)
   const [saved, setSaved] = useState(false)
+
+  useEffect(() => subscribeEngineProgress(setEngineProgress), [])
 
   const lastQueryRef = useRef({ date: null, options: {} })
   const gridRef = useRef(null)
@@ -283,13 +287,7 @@ export default function Divination() {
             </div>
           )}
 
-          {loading && !result && (
-            <div className="qm-card flex min-h-72 flex-col items-center justify-center p-8 text-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--qm-primary)] border-t-transparent" />
-              <p className="mt-4 text-sm font-medium text-[var(--qm-ink)]">正在初始化排盘引擎并推演预测结论…</p>
-              <p className="mt-1 text-xs text-[var(--qm-muted)]">首次加载本地 Python 引擎约需数秒，随后预测瞬时响应</p>
-            </div>
-          )}
+          {loading && !result && <EngineLoadingCard progress={engineProgress} />}
 
           {result && (
             <>

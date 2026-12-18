@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { runQimen } from '../src/lib/browserEngine.js'
+import { runQimen, subscribeEngineProgress } from '../src/lib/browserEngine.js'
 import { calendarBoundaryNotes } from '../src/lib/calendarBoundary.js'
 import {
   appendCasebookRecord,
@@ -15,6 +15,8 @@ import { loadAiConfig, saveAiConfig } from '../src/lib/aiFollowUp.js'
 
 test('worker startup failures reject pending requests and the next request starts a fresh worker', async (t) => {
   const instances = []
+  const stages = []
+  const unsubscribe = subscribeEngineProgress((p) => stages.push(p.stage))
   t.mock.method(globalThis, 'setTimeout', () => 0)
   const original = globalThis.Worker
   globalThis.Worker = class FakeWorker {
@@ -25,6 +27,7 @@ test('worker startup failures reject pending requests and the next request start
   try {
     const first = runQimen({ mode: 'chart', time: '2024-02-04 16:26' })
     const second = runQimen({ mode: 'chart', time: '2024-02-04 17:00' })
+    instances[0].onmessage({ data: { type: 'progress', stage: 'engine', percent: 68 } })
     const failure = Promise.allSettled([first, second])
     instances[0].onmessage({ data: { id: 1, restart: true, error: '计算组件没能加载' } })
     assert.deepEqual((await failure).map(row => row.reason.message), ['计算组件没能加载', '计算组件没能加载'])
@@ -32,10 +35,15 @@ test('worker startup failures reject pending requests and the next request start
     const retry = runQimen({ mode: 'chart', time: '2024-02-04 16:26' })
     assert.equal(instances[1].input.input.time, '2024-02-04 16:26')
     const id = instances[1].input.id
+    instances[1].onmessage({ data: { type: 'progress', stage: 'compute', percent: 92 } })
     instances[0].onmessage({data:{id, result:'stale'}})
     instances[1].onmessage({data:{id, result:{mode:'chart'}}})
     assert.deepEqual(await retry, {mode:'chart'})
+    assert.equal(stages.includes('engine'), true)
+    assert.equal(stages.includes('compute'), true)
+    assert.equal(stages.at(-1), 'ready')
   } finally {
+    unsubscribe()
     instances[1]?.onerror?.()
     if (original) globalThis.Worker = original
     else delete globalThis.Worker

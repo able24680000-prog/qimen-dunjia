@@ -1,7 +1,28 @@
 let worker
 let sequence = 0
 const pending = new Map()
+const progressListeners = new Set()
+let engineProgress = { stage: 'runtime', percent: 32 }
 const LOAD_ERROR = '计算组件没能加载。请检查网络是否能访问 jsDelivr，恢复后再重试。'
+
+function emitProgress(next) {
+  engineProgress = next
+  for (const listener of progressListeners) {
+    try {
+      listener(engineProgress)
+    } catch {
+      // ignore subscriber errors
+    }
+  }
+}
+
+export function subscribeEngineProgress(listener) {
+  progressListeners.add(listener)
+  listener(engineProgress)
+  return () => {
+    progressListeners.delete(listener)
+  }
+}
 
 function settle(id, error, result) {
   const item = pending.get(id)
@@ -9,13 +30,17 @@ function settle(id, error, result) {
   pending.delete(id)
   clearTimeout(item.timer)
   if (error) item.reject(error)
-  else item.resolve(result)
+  else {
+    emitProgress({ stage: 'ready', percent: 100 })
+    item.resolve(result)
+  }
 }
 
 function reset(instance, message) {
   if (worker !== instance) return
   worker = undefined
   instance.terminate()
+  emitProgress({ stage: 'runtime', percent: 32 })
   for (const id of pending.keys()) settle(id, new Error(message))
 }
 
@@ -25,6 +50,10 @@ function engine() {
   worker = instance
   instance.onmessage = ({ data }) => {
     if (worker !== instance) return
+    if (data?.type === 'progress') {
+      emitProgress({ stage: data.stage || 'runtime', percent: Number(data.percent) || 32 })
+      return
+    }
     if (data.restart) {
       reset(instance, data.error || LOAD_ERROR)
       return
