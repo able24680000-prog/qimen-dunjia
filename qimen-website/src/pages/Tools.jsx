@@ -9,10 +9,11 @@ import {
 } from '../components/divination/divinationUtils'
 
 const TOOL_TABS = [
-  { id: 'cases', label: '本地复盘册', desc: '查看已保存的起局预测记录、补充后续现实反馈并复盘核验' },
-  { id: 'lifetime', label: '终身局候选', desc: '按出生时刻排终身局，对照九宫数序与地理顺时针大运节奏' },
-  { id: 'compare', label: '转宫条件比较', desc: '并列对比原宫与目标宫位的星门神干，辅助人工转宫复核' },
-  { id: 'review', label: '外部截图核盘', desc: '录入其他排盘软件截图中的四柱与九宫字段，逐项核对差异' },
+  { id: 'cases', mode: 'casebook', label: '本地复盘册', desc: '查看已保存的起局原断结论、补充后续现实反馈或单条删除管理' },
+  { id: 'classics', mode: 'cases', label: '原著书例检索', desc: '检索张志春《神奇之门》等原著案例摘要，参考取用神与断法要点' },
+  { id: 'lifetime', mode: 'lifetime', label: '终身局候选', desc: '按出生时刻排终身局，对照九宫数序与地理顺时针大运节奏' },
+  { id: 'compare', mode: 'compare', label: '转宫条件比较', desc: '并列对比原宫与目标宫位的星门神干，辅助人工转宫复核' },
+  { id: 'review', mode: 'review', label: '外部截图核盘', desc: '录入其他排盘软件截图中的四柱与九宫字段，逐项核对差异' },
 ]
 
 export default function Tools() {
@@ -39,7 +40,7 @@ export default function Tools() {
             进阶工具与本地复盘册
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--qm-ink-soft)]">
-            独立承载本地预测复盘存档、终身局排盘、转宫对照与外部截图核盘工具，所有记录仅保存在当前浏览器本地。
+            独立承载本地预测复盘存档、原著书例检索、终身局排盘、转宫对照与外部截图核盘工具，所有记录仅保存在当前浏览器本地。
           </p>
         </div>
         <Link
@@ -79,7 +80,7 @@ export default function Tools() {
         <div className="mt-4">
           <AdvancedShijia
             key={activeTab}
-            mode={activeTab}
+            mode={currentMeta.mode}
             initialTime={defaultTime}
           />
         </div>

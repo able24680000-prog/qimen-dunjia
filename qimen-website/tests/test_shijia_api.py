@@ -231,6 +231,20 @@ class VerdictNarrativeTest(unittest.TestCase):
                 for token in expected_tokens:
                     self.assertIn(token, full_text)
 
+    def test_zhang_zhichun_kun2_jigong_and_general_question_mode(self):
+        # 阳遁中五寄坤二：坤二宫应含地盘寄干克应，中五摘要应为「中宫寄坤二」
+        yang = run_analysis({
+            'mode': 'chart',
+            'time': '2026-06-16 12:00',
+            'question': '今天顺不顺利？',
+        })
+        center = next(c for c in yang['cells'] if c['palace'] == 5)
+        kun2 = next(c for c in yang['cells'] if c['palace'] == 2)
+        self.assertEqual(center['summary'], '中宫寄坤二')
+        self.assertEqual(len(kun2['earth']), 2)
+        self.assertTrue(any(row.get('位置') in ('地盘寄干', '寄干') for row in kun2['keying']))
+        self.assertEqual(yang['verdict']['tag'], '综合时局推演')
+
     def test_invalid_birth_year_rejected(self):
         for bad in ('1850', '甲卯'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):

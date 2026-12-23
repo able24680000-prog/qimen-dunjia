@@ -3,7 +3,7 @@
 - 地盘六仪：九宫数组顺序 [1,2,3,4,5,6,7,8,9]，阳顺阴逆
 - 天盘九星/八门/八神：洛书顺时针8宫 [1,6,7,2,9,4,3,8]，阳遁顺飞阴遁逆飞
 - 值使门飞步：九宫数组顺序，经过中5算1步但不落门
-- 中5寄宫：阳遁寄艮8，阴遁寄坤2
+- 中5寄宫：阴阳遁皆寄坤2（张志春《神奇之门》标准）
 - 天禽星寄天芮星
 """
 
@@ -164,18 +164,18 @@ def pan(ganzhi,ju):
     ly=xun_liuyi[xh]
     xh_palace=[p for p,g in gp.items() if g==ly][0]
 
-    # 中5寄宫处理
+    # 中5寄宫处理（张志春《神奇之门》标准：阴阳遁皆寄坤2）
     if xh_palace==5:
-        xh_palace_eff = 8 if yg else 2
+        xh_palace_eff = 2
     else:
         xh_palace_eff = xh_palace
 
     zhifu_star = original_star[xh_palace_eff]
     zhishi_gate = original_gate[xh_palace_eff]
 
-    # 值符落宫 = 时干落宫（中5寄出）
+    # 值符落宫 = 时干落宫（中5寄坤2）
     zf_pal=sg_palace
-    if zf_pal==5: zf_pal=8 if yg else 2
+    if zf_pal==5: zf_pal=2
 
     # 天盘九星（洛书顺时针8宫飞布）
     star_seq=make_seq(star_ring, zhifu_star, yg)
@@ -204,7 +204,7 @@ def pan(ganzhi,ju):
     zs=xh_palace
     for _ in range(steps):
         zs=next_palace(zs, yg)
-    if zs==5: zs=8 if yg else 2
+    if zs==5: zs=2
 
     # 八门（洛书顺时针8宫飞布，从值使落宫开始）
     gate_seq=make_seq(gate_ring, zhishi_gate, yg)
@@ -242,12 +242,9 @@ def render(d):
     """九宫盘面统一展示：天盘干 / 地盘干 / 星 / 门 / 神 / 空亡马星（竖列式）"""
     void=set(d['void']); horse=d['horse']
     gp=d['gp']; yg=d['yg']
-    # 中宫寄宫：地盘干合并展示（阳遁中5寄艮8，阴遁中5寄坤2）
+    # 中宫寄宫：地盘干合并展示（张志春《神奇之门》标准：阴阳遁皆寄坤2）
     dgp=dict(gp)
-    if yg:
-        dgp[8]=gp[8]+gp[5]
-    else:
-        dgp[2]=gp[2]+gp[5]
+    dgp[2]=gp[2]+gp[5]
     lines=[]
     for p in [1,2,3,4,5,6,7,8,9]:
         td=d['gods'].get(p,'-'); tg=d['stars'].get(p,'-')
@@ -264,12 +261,9 @@ def render_grid(d, width=20):
     """传统九宫格盘面（洛书布局 4 9 2 / 3 5 7 / 8 1 6），含神/星/天盘干/地盘干/门/空马标记。
     上排：巽4 | 离9 | 坤2；中排：震3 | 中5 | 兑7；下排：艮8 | 坎1 | 乾6。"""
     void=set(d['void']); horse=d['horse']
-    gp=d['gp']; yg=d['yg']
+    gp=d['gp']
     dgp=dict(gp)
-    if yg:
-        dgp[8]=gp[8]+gp[5]
-    else:
-        dgp[2]=gp[2]+gp[5]
+    dgp[2]=gp[2]+gp[5]
     def cell(p):
         td=d['gods'].get(p,'-'); tg=d['stars'].get(p,'-')
         tm=d['gates'].get(p,'-'); dp=dgp.get(p,'-')

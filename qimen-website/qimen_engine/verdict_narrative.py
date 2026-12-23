@@ -210,7 +210,7 @@ def parse_year_life(raw):
 
 def _palace_profile(d, det, pal, stem_hint=None):
     if not pal or pal == 5:
-        pal = 8 if d.get('yg') else 2
+        pal = 2
     p_name = PALACE_FULL[pal]
     short_name = PALACE_NAME[pal]
     wx = palace_wuxing[pal]

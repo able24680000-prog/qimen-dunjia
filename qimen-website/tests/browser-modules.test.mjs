@@ -12,6 +12,7 @@ import {
   MAX_CASEBOOK_RECORDS,
 } from '../src/lib/casebookStorage.js'
 import { loadAiConfig, saveAiConfig } from '../src/lib/aiFollowUp.js'
+import { fromLunarDateAsync } from '../src/lib/lunar.js'
 
 test('worker startup failures reject pending requests and the next request starts a fresh worker', async (t) => {
   const instances = []
@@ -117,4 +118,12 @@ test('calendar warnings only copy applicable, distinct notes and tolerate old pa
   assert.deepEqual(calendarBoundaryNotes({ input_notes: [solar, 123, null, hour, solar, '城市未匹配'] }), [solar, hour])
   assert.deepEqual(calendarBoundaryNotes(undefined), [])
   assert.deepEqual(calendarBoundaryNotes({ input_notes: solar }), [])
+})
+
+test('fromLunarDateAsync converts regular and leap months accurately and rejects non-existent leap months', async () => {
+  const regular = await fromLunarDateAsync(2025, 6, 1, 10, 30, false)
+  const leap = await fromLunarDateAsync(2025, 6, 1, 10, 30, true)
+  assert.equal(`${regular.getFullYear()}-${regular.getMonth() + 1}-${regular.getDate()}`, '2025-6-25')
+  assert.equal(`${leap.getFullYear()}-${leap.getMonth() + 1}-${leap.getDate()}`, '2025-7-25')
+  await assert.rejects(() => fromLunarDateAsync(2025, 5, 1, 10, 30, true))
 })

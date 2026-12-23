@@ -161,6 +161,8 @@ def run_smoke(live_pyodide=False):
             page.wait_for_url('**/tools?tab=cases', timeout=5000)
             page.get_by_text('本地案例复盘').wait_for(timeout=5000)
             page.get_by_text('明天天气怎么样').wait_for(timeout=5000)
+            page.get_by_text('原断结论与建议').wait_for(timeout=5000)
+            assert page.get_by_role('button', name='删除').first.is_visible(), 'Expected single-record delete button'
 
             # 5. Secondary routes render without errors
             for route, heading in [

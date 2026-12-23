@@ -630,25 +630,29 @@ const blips=document.getElementById('blips');
   blips.appendChild(l);
 });
 
-/* 动画：扫掠、三环反向缓慢转 */
+/* 动画：扫掠、三环反向缓慢转（隐藏标签页或减弱动态偏好时自动暂停省电） */
 const sweep=document.getElementById('sweep');
-let ang=0;
-function spin(){
-  ang=(ang+0.55)%360;
-  sweep.setAttribute('transform',`rotate(${ang})`);
-  requestAnimationFrame(spin);
-}
-spin();
 const rA=document.getElementById('ringA'), rB=document.getElementById('ringB'), rC=document.getElementById('ringC');
-let a1=0,a2=0,a3=0;
-function slow(){
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ang=0, a1=0, a2=0, a3=0, rafId=0;
+function tick(){
+  if (document.hidden || reducedMotion) { rafId = 0; return; }
+  ang=(ang+0.55)%360;
   a1=(a1+0.12)%360; a2=(a2-0.08+360)%360; a3=(a3+0.05)%360;
-  rA.setAttribute('transform',`rotate(${a1})`);
-  rB.setAttribute('transform',`rotate(${a2})`);
-  rC.setAttribute('transform',`rotate(${a3})`);
-  requestAnimationFrame(slow);
+  if (sweep) sweep.setAttribute('transform',`rotate(${ang})`);
+  if (rA) rA.setAttribute('transform',`rotate(${a1})`);
+  if (rB) rB.setAttribute('transform',`rotate(${a2})`);
+  if (rC) rC.setAttribute('transform',`rotate(${a3})`);
+  rafId = requestAnimationFrame(tick);
 }
-slow();
+if (!reducedMotion && !document.hidden) rafId = requestAnimationFrame(tick);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  } else if (!reducedMotion && !rafId) {
+    rafId = requestAnimationFrame(tick);
+  }
+});
 
 /* 首页内锚点在当前页面滚动，不重新加载外层网站。 */
 document.querySelectorAll('a[href^="#"]').forEach(link => {
@@ -670,10 +674,14 @@ window.addEventListener('scroll',()=>{
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.1});
 document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
 
-/* 站内路由通过外层 React Router 无刷新跳转（兼容子路径部署） */
-document.querySelectorAll('a[href^="/#/"]').forEach(link => {
+/* 站内路由通过外层 React Router 无刷新跳转（兼容子路径部署与中键新开标签页） */
+document.querySelectorAll('a[href*="#/"]').forEach(link => {
   link.addEventListener('click', event => {
-    const to = link.getAttribute('href').slice(2);
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const href = link.getAttribute('href') || '';
+    const idx = href.indexOf('#/');
+    if (idx === -1) return;
+    const to = href.slice(idx + 1);
     if (window.parent && window.parent !== window) {
       event.preventDefault();
       window.parent.postMessage({ type: 'qimen-nav', to }, '*');

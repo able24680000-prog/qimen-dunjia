@@ -11,8 +11,7 @@ LIST_FIELDS = {'四柱','旬空地支','值符','值使','天盘','地盘'}
 def snapshot(chart, header):
     """地盘主干、寄干与本包九宫展示采用相同顺序。"""
     gp = dict(chart['gp'])
-    receiver = 8 if chart['yg'] else 2
-    gp[receiver] += gp[5]
+    gp[2] += gp[5]
     columns = {name: {'天盘':list(chart['tp'].get(p, ())), '地盘':list(gp[p]),
                       '星':chart['stars'].get(p, ''), '门':chart['gates'].get(p, ''),
                       '神':chart['gods'].get(p, ''), '空':p in chart['void'], '马':p == chart['horse']}

@@ -7,8 +7,8 @@ import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import ErrorBoundary from './components/ErrorBoundary'
 
-const HomeConcept = lazy(() => import('./pages/HomeConcept'))
-const HomeV2 = lazy(() => import('./pages/home-v2/HomeV2'))
+const HomeConcept = import.meta.env.DEV ? lazy(() => import('./pages/HomeConcept')) : null
+const HomeV2 = import.meta.env.DEV ? lazy(() => import('./pages/home-v2/HomeV2')) : null
 const Divination = lazy(() => import('./pages/Divination'))
 const Tools = lazy(() => import('./pages/Tools'))
 const Knowledge = lazy(() => import('./pages/Knowledge'))

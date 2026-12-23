@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import xuanshuBaseHtml from './home-xuanshu/xuanshu-base.html?raw'
 import xuanshuPaperCss from './home-xuanshu/xuanshu-paper.css?raw'
@@ -154,12 +154,14 @@ function LightHome() {
 }
 
 function buildXuanshuDoc(skin) {
+  const baseUrl = import.meta.env.BASE_URL || '/'
+  const withBase = xuanshuBaseHtml.replaceAll('href="/#/', `href="${baseUrl}#/`)
   if (skin === 'jade') {
-    return xuanshuBaseHtml
+    return withBase
       .replace('/* __THEME_EXTRA_CSS__ */', '')
       .replace('<!-- __THEME_EXTRA_BODY__ -->', '')
   }
-  return xuanshuBaseHtml
+  return withBase
     .replace('奇门遁甲 · 玄枢协议 / 墨玉', '奇门遁甲 · 玄枢协议 / 宣纸')
     .replace('/* __THEME_EXTRA_CSS__ */', xuanshuPaperCss)
     .replace('<!-- __THEME_EXTRA_BODY__ -->', '<div class="paper-fiber"></div>')
@@ -167,12 +169,15 @@ function buildXuanshuDoc(skin) {
 
 export default function Home({ skin }) {
   const navigate = useNavigate()
+  const iframeRef = useRef(null)
   const srcDoc = useMemo(() => buildXuanshuDoc(skin), [skin])
 
   useEffect(() => {
     const handleMessage = (event) => {
-      if (event.data?.type === 'qimen-nav' && typeof event.data.to === 'string') {
-        navigate(event.data.to)
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return
+      const to = event.data?.to
+      if (event.data?.type === 'qimen-nav' && typeof to === 'string' && to.startsWith('/') && !to.startsWith('//')) {
+        navigate(to)
       }
     }
     window.addEventListener('message', handleMessage)
@@ -183,6 +188,7 @@ export default function Home({ skin }) {
 
   return (
     <iframe
+      ref={iframeRef}
       key={skin}
       title="奇门遁甲首页"
       srcDoc={srcDoc}

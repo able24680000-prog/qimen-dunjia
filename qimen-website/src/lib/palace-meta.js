@@ -3,7 +3,7 @@ export const JIU_GONG = {
   '2': { name: '坤', fullName: '坤二宫', direction: '西南', element: '土', yinyang: '阴', nature: '厚载、包容、大众与旧事，宜稳守基础、理顺后勤与合作。' },
   '3': { name: '震', fullName: '震三宫', direction: '正东', element: '木', yinyang: '阳', nature: '雷动、发起、速度与声势，宜果断试探，慎防急躁冲撞。' },
   '4': { name: '巽', fullName: '巽四宫', direction: '东南', element: '木', yinyang: '阳', nature: '风行、文书、传播与协商，宜细化契约条款，防反复摇摆。' },
-  '5': { name: '中', fullName: '中五宫', direction: '中宫', element: '土', yinyang: '阴阳', nature: '枢机所系，阳遁寄艮八、阴遁寄坤二，不单独成象而统摄全局。' },
+  '5': { name: '中', fullName: '中五宫', direction: '中宫', element: '土', yinyang: '阴阳', nature: '枢机所系，按张志春《神奇之门》标准阴阳遁皆寄坤二宫，不单独成象而统摄全局。' },
   '6': { name: '乾', fullName: '乾六宫', direction: '西北', element: '金', yinyang: '阳', nature: '刚健、权责、制度与高层，宜走正规流程，防刚性顶撞。' },
   '7': { name: '兑', fullName: '兑七宫', direction: '正西', element: '金', yinyang: '阴', nature: '言辞、商谈、考核与缺口，宜把口头意向落为书面凭证。' },
   '8': { name: '艮', fullName: '艮八宫', direction: '东北', element: '土', yinyang: '阳', nature: '山止、界限、蓄积与阶段转换，宜守住节点、待机而动。' },

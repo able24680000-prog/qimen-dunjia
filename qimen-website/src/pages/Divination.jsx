@@ -59,10 +59,6 @@ export default function Divination() {
         : rawPurposeVal
 
     let category = CATEGORY_MAP[effectivePurpose]
-    // 若用户填写了具体问题但未命中特定分类，归入通用择吉/行事推演，确保针对问句生成结论
-    if (!category && rawQuestion) {
-      category = '择吉'
-    }
 
     if (options.manual && !options.manualJu) {
       setLoading(false)
@@ -92,7 +88,7 @@ export default function Divination() {
       ...options,
       mode,
       category,
-      question: mode === 'chart' ? '' : effectiveQuestion,
+      question: mode === 'chart' ? rawQuestion : effectiveQuestion,
       outcome: mode === 'chart' ? '' : effectiveOutcome,
       time: formatStamp(date),
       longitude:
@@ -130,7 +126,7 @@ export default function Divination() {
     const seq = ++requestSeq.current
     const now = beijingClock()
     const q = initialQuestion.trim()
-    const cat = CATEGORY_MAP[initialPurpose] || (q ? '择吉' : undefined)
+    const cat = CATEGORY_MAP[initialPurpose]
     const mode = cat ? 'event' : 'chart'
     const effQuestion = q || (cat ? DEFAULT_QUESTION_BY_PURPOSE[initialPurpose] || '当前所测事项走势如何？' : '')
     const effOutcome =
@@ -149,7 +145,7 @@ export default function Divination() {
     const payload = {
       mode,
       category: cat,
-      question: mode === 'event' ? effQuestion : '',
+      question: mode === 'event' ? effQuestion : q,
       outcome: mode === 'event' ? effOutcome : '',
       time,
       longitude: null,

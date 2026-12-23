@@ -70,7 +70,7 @@ def _cells(chart):
         roles = [label for label, pal in role_pairs if pal == p]
         star_norm = '天芮' if star == '芮禽' else star
         if p == 5:
-            summary = '中宫寄艮八' if chart['yg'] else '中宫寄坤二'
+            summary = '中宫寄坤二'
             grade = '中'
         elif keying_rows:
             first = keying_rows[0]
@@ -149,7 +149,8 @@ def run_analysis(data):
         stamp = _stamp(data.get('time', ''))
         chart, info = auto_pan(stamp, **opts)
         if chart is None: raise ValueError('无法生成有效盘面。')
-        verdict = build_verdict(chart, category=None, question='', year_life_raw=year_life_raw,
+        question = _text(data, 'question', maximum=200)
+        verdict = build_verdict(chart, category=None, question=question, year_life_raw=year_life_raw,
                                 target_year_life_raw=target_year_life_raw, gender=verdict_gender)
         return {'mode':'chart', 'version':'时家奇门 v2.6', 'header':chart_header(chart,info), 'cells':_cells(chart), 'timeConvention':_time_note(opts), 'verdict':verdict}
     if mode == 'compare':

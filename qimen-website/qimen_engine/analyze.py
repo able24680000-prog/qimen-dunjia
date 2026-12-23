@@ -317,17 +317,19 @@ def detect(d, ganzhi=None, category=None, *, main_symbol=None):
     # --- 日干宫与时干宫生克（天盘落宫口径） ---
     r['rg_sg_rel'] = palace_relation(rg, sg_tp, '日干宫', '时干宫')
 
-    # 保留旧调用者读取的首干字段，每宫同时提供全部天盘干的明细。
+    # 保留旧调用者读取的首干字段，每宫同时提供全部天盘干（含坤2地盘中五寄干）的明细。
     keying = {}
     for pal, stems in d['tp'].items():
-        ground = d['gp'][pal]
+        grounds = [d['gp'][pal], d['gp'][5]] if pal == 2 else [d['gp'][pal]]
         rows = []
-        for index, stem in enumerate(stems):
-            pair = f'{stem}+{ground}'
-            name, grade = KE_YING.get(pair, ('待核', '待核'))
-            rows.append({'天盘干': stem, '地盘干': ground, '位置': '寄干' if index else '本干',
-                         '组合': pair, '格局': name, '吉凶': grade,
-                         '击刑': pal in JIXING.get(stem, []), '墓库候选': bool(tomb_sources(stem, pal)), '墓库依据': tomb_sources(stem, pal)})
+        for s_idx, stem in enumerate(stems):
+            for g_idx, ground in enumerate(grounds):
+                pair = f'{stem}+{ground}'
+                name, grade = KE_YING.get(pair, ('待核', '待核'))
+                pos_label = '本干' if (s_idx == 0 and g_idx == 0) else ('地盘寄干' if s_idx == 0 else '寄干')
+                rows.append({'天盘干': stem, '地盘干': ground, '位置': pos_label,
+                             '组合': pair, '格局': name, '吉凶': grade,
+                             '击刑': pal in JIXING.get(stem, []), '墓库候选': bool(tomb_sources(stem, pal)), '墓库依据': tomb_sources(stem, pal)})
         if rows:
             keying[PALACE_NAME[pal]] = dict(rows[0], 逐干=rows)
     r['keying'] = keying
