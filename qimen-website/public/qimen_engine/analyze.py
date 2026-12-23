@@ -516,7 +516,7 @@ def verdict_tendency(pkg, scope, category=None):
         yue_score = 1 if invert else -1
         score += yue_score
         evidence.append(f"月令{yue}{'（反向口径）' if invert else ''}（{yue_score:+d}）")
-    # ⑤ 日干宫与主用神宫的生克（双向：我生事/事生我皆利，我克事/事克我皆阻）
+    # ⑤ 日干宫与主用神宫的生克（事生我/我生事皆利；我克事主可控可努力争取，仅事克我为受制阻滞）
     rg = loc.get('日干')
     if rg is not None and rg != pal:
         rel = palace_relation(rg, pal, '日干宫', main + '宫')
@@ -527,9 +527,11 @@ def verdict_tendency(pkg, scope, category=None):
         elif rel.endswith('生日干宫'):
             score += 1 * rel_flip
             evidence.append(f"主用神宫生日干宫（事来就我）{'（反向口径）' if invert else ''}（{1*rel_flip:+d}）")
-        elif rel.endswith('克' + main + '宫') or rel == main + '宫克日干宫':
+        elif rel == main + '宫克日干宫':
             score -= 1 * rel_flip
-            evidence.append(f"日干宫与主用神宫相克{'（反向口径）' if invert else ''}（{-1*rel_flip:+d}）")
+            evidence.append(f"主用神宫克日干宫{'（反向口径）' if invert else ''}（{-1*rel_flip:+d}）")
+        elif rel.endswith('克' + main + '宫'):
+            evidence.append(f"日干宫克主用神宫（我克事体、主动可控）{'（反向口径）' if invert else ''}（+0）")
     # ⑥ P0/P1 盘眼减分（已标注盘面固有者不计入）
     # 走失/寻物特例（V2.6）：伏吟=物未动、还在原处，利寻获（+1）；
     # 反吟=物已移位，原著以内外盘定远近快慢、不单独定成败，故不扣不加。

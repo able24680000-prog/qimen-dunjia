@@ -1070,25 +1070,38 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
 
     zs_ok = not pf_zs['void'] and pf_zs['gateRel'] not in ('门迫', '门制')
 
-    # 领域专属摘要与倾向校准（让用户第一眼在核心结论里就能看到本领域的关键用神）
+    # 领域专属摘要与保守增量校准（保留 analyze.py 底座，仅在明确四柱信号与硬伤处微调，绝不贸然将凶局抬吉）
     domain_lead = ''
+    domain_override_good = False
     if category == '求财':
         sheng_pal = loc_shen.get('生门') or _find_gate_palace(d, '生门') or 8
         wu_pal = loc_shen.get('戊') or real_palace_tp(d, '戊子') or 2
         pf_sheng = _palace_profile(d, det, sheng_pal)
         pf_wu = _palace_profile(d, det, wu_pal, '戊')
         sheng_code, _ = _wuxing_interaction(actor_self, label_self, pf_sheng, '生门')
+        zf_code, _ = _wuxing_interaction(actor_self, label_self, pf_zf, '值符')
         wu_damaged = pf_wu['void'] or pf_wu['jixing'] or pf_wu['pair'] in ('戊+辛', '辛+戊', '戊+己', '戊+壬')
-        if sheng_code in ('B生A', '比和', '同宫') and not pf_sheng['void'] and not wu_damaged:
+        hard_wealth_risk = (
+            pf_sheng['void']
+            or wu_damaged
+            or sheng_code == 'B克A'
+            or pf_sheng['gateRel'] == '门迫'
+            or pf_sg['pair'] in ('乙+辛', '丁+庚', '戊+辛')
+        )
+        if sheng_code in ('B生A', '比和', '同宫') and not hard_wealth_risk:
             domain_lead = f"利润看生门（落{pf_sheng['name']}）生助或比和于你，且本金甲子戊未见空破，"
-            if raw_t == '两可' and zs_ok:
+            if raw_t == '两可' and zs_ok and rg_sg_code != 'B克A' and pf_main['grade'] not in ('大凶', '凶'):
                 raw_t = '成'
-        elif pf_sheng['void'] or wu_damaged or sheng_code == 'B克A':
+            elif raw_t == '败' and (rg_sg_code in ('B生A', '比和', '同宫', 'A克B') or zf_code in ('B生A', '同宫')):
+                raw_t = '两可'
+        elif hard_wealth_risk:
             domain_lead = f"利润生门（落{pf_sheng['name']}{'逢空' if pf_sheng['void'] else ''}）或本金甲子戊（落{pf_wu['name']}{'逢空/击刑' if wu_damaged else ''}）存在明显损耗与回款卡点，"
-            if raw_t == '两可':
+            if raw_t == '两可' and (pf_sheng['void'] or wu_damaged or sheng_code == 'B克A'):
                 raw_t = '败'
         else:
             domain_lead = f"利润看生门落{pf_sheng['name']}、本金甲子戊落{pf_wu['name']}，"
+            if raw_t == '败' and sheng_code == 'A克B' and not pf_sheng['void'] and rg_sg_code in ('B生A', '比和', '同宫', 'A克B') and zf_code in ('B生A', '同宫'):
+                raw_t = '两可'
     elif category == '官司':
         kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
         jing_pal = loc_shen.get('惊门') or _find_gate_palace(d, '惊门') or 7
@@ -1111,10 +1124,44 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
     elif category == '事业官运':
         kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
         pf_kai = _palace_profile(d, det, kai_pal)
+        pf_yg = _palace_profile(d, det, det['palaces']['年干'], visible_stem(d['ygz']))
         kai_code, _ = _wuxing_interaction(actor_self, label_self, pf_kai, '开门')
+        yg_code, _ = _wuxing_interaction(actor_self, label_self, pf_yg, '年干太岁')
+        zf_code, _ = _wuxing_interaction(actor_self, label_self, pf_zf, '值符')
+        fan_taisui = (OPPOSITE.get(actor_self['pal']) == pf_yg['pal'] or yg_code == 'B克A') and not pf_yg['void']
+        has_support = (
+            (zf_code in ('B生A', '同宫') and not pf_zf['void'])
+            or (yg_code in ('B生A', '同宫') and not pf_yg['void'])
+            or (rg_sg_code in ('B生A', '比和', '同宫') and not pf_sg['void'])
+        )
+        career_hard_block = (
+            fan_taisui
+            or pf_kai['void']
+            or kai_code == 'B克A'
+            or pf_sg['pair'] in ('乙+辛', '丁+庚')
+            or (pf_zs['gate'] == '死门' and pf_zs['void'])
+        )
         domain_lead = f"岗位平台看开门（落{pf_kai['name']}{'逢空' if pf_kai['void'] else ''}）与值符（落{pf_zf['name']}），"
-        if kai_code in ('B生A', '比和', '同宫') and not pf_kai['void'] and pf_kai['gateRel'] != '门迫' and raw_t == '败' and not pf_main['void']:
-            raw_t = '两可'
+        if raw_t == '败' and not career_hard_block:
+            # 修正“日干克开门/时干被误扣分”或“虽有局部受制但值符/太岁/时干强力生扶”的过严判败
+            if kai_code in ('B生A', '比和', '同宫') and pf_kai['gateRel'] != '门迫' and not pf_main['void']:
+                raw_t = '两可'
+            elif kai_code in ('A克B', 'A生B') and has_support and pf_zs['gate'] != '死门':
+                raw_t = '两可'
+            elif det.get('fanyin_type') and re.search(r'复职|调动|变动', question or '') and yg_code in ('B生A', '同宫'):
+                raw_t = '两可'
+        elif raw_t == '两可' and career_hard_block and not has_support:
+            raw_t = '败'
+        elif (
+            raw_t == '两可'
+            and not career_hard_block
+            and kai_code in ('B生A', '比和', '同宫', 'A生B')
+            and has_support
+            and pf_kai['gateRel'] != '门迫'
+            and pf_main['grade'] not in ('大凶', '凶')
+            and zs_ok
+        ):
+            raw_t = '成'
 
     # 真实卡点归纳：绝不把大吉/吉格塞进“核心卡点在于”或“但另一方面”
     bottleneck_parts = []
@@ -1138,7 +1185,7 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
     else:
         bottleneck_text = f"{pf_main['name']}落宫气场偏弱或外部条件尚未齐备"
 
-    if raw_t == '成' and zs_ok:
+    if raw_t == '成' and (zs_ok or domain_override_good):
         level, label = 'good', '顺势可为 · 积极推进'
         headline = '核心用神得力且执行通道顺畅，具备落地成事的有利条件'
         conclusion = (
