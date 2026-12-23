@@ -464,6 +464,8 @@ def _build_marriage_verdict(d, pkg, question, self_yl, target_yl, gender):
         risk_flags.append('对方落宫逢空亡，态度有所保留、心意未定或承诺难兑现')
     if pf_liuhe['void']:
         risk_flags.append('代表婚姻与正式关系的六合宫逢空，短期确立名分或走入婚姻的机缘尚虚')
+    if pf_liuhe['gate'] in ('死门', '伤门', '惊门') or pf_liuhe['gateRel'] == '门迫':
+        risk_flags.append(f"六合婚姻宫临{pf_liuhe['gate']}{'且门迫' if pf_liuhe['gateRel'] == '门迫' else ''}，关系纽带承压、易因现实分歧起口舌损耗")
     if actor_other['god'] in ('白虎', '玄武', '螣蛇') or actor_other['gate'] in ('杜门', '伤门', '死门', '惊门'):
         risk_flags.append(f"对方宫临{actor_other['god']}与{actor_other['gate']}，沟通上存在设防、冷淡或情绪刺痛")
     if rel_code == 'B克A':
@@ -473,8 +475,19 @@ def _build_marriage_verdict(d, pkg, question, self_yl, target_yl, gender):
     if lh_code == 'B克A':
         risk_flags.append('六合婚姻宫反克于你，强推关系升级会给你带来较大现实阻力与内耗')
 
+    # 乙奇（女方）与庚（男方）专项核验：对冲/相克/击刑/龙逃走/三者象意
+    yg_code, _ = _wuxing_interaction(pf_yi, '女方（乙奇）', pf_geng, '男方（庚）')
+    if OPPOSITE.get(pf_yi['pal']) == pf_geng['pal'] or yg_code in ('A克B', 'B克A'):
+        risk_flags.append('代表男女双方的乙奇与庚宫相冲或相克，双方立场分歧较大、易见聚散拉锯')
+    if pf_yi['pair'] == '乙+辛' or pf_geng['jixing'] or pf_yi['jixing']:
+        risk_flags.append('乙奇或庚宫见龙逃走/六仪击刑，感情易生变动抽身、离异或中途折损之象')
+    if pf_yi['hStem'] in ('丁', '丙') or pf_geng['hStem'] in ('丁', '丙') or '丁' in (pf_geng['eStem'],) or '丙' in (pf_yi['eStem'],):
+        risk_flags.append('乙庚宫位见丙丁奇仪夹杂，须留意第三方介入、旧情牵绊或心意分心')
+
     if rel_code in ('B生A', '比和') and not actor_other['void']:
         good_flags.append('双方落宫气场相生或比和，底层仍有互动吸引力与协商基础')
+    if yg_code in ('A生B', 'B生A', '比和', '同宫') and OPPOSITE.get(pf_yi['pal']) != pf_geng['pal']:
+        good_flags.append('乙奇与庚宫相生比和，男女双方存在真实的感情引力与结合意愿')
     if not pf_liuhe['void'] and pf_liuhe['grade'] in ('大吉', '吉') and lh_code in ('A生B', 'B生A', '比和'):
         good_flags.append('六合宫格局向好且不落空，关系纽带具备现实承载力')
     if pf_xiu['gateRel'] != '门迫' and not pf_xiu['void'] and pf_xiu['god'] in ('值符', '六合', '九地', '太阴'):
@@ -500,7 +513,7 @@ def _build_marriage_verdict(d, pkg, question, self_yl, target_yl, gender):
     tendency = pkg.get('tendency', {}).get('倾向', '两可')
     is_marry_q = bool(re.search(r'结婚|领证|婚期|嫁|娶|托付终身', question or ''))
 
-    if tendency == '成' and len(risk_flags) <= 1:
+    if (tendency == '成' and len(risk_flags) <= 1) or (len(good_flags) >= 2 and len(risk_flags) <= 1 and not pf_liuhe['void']):
         level, label = 'good', '缘分向好 · 顺势升温'
         headline = '双方互动基础尚稳，宜借柔和沟通循序推进'
         conclusion = (
@@ -509,7 +522,7 @@ def _build_marriage_verdict(d, pkg, question, self_yl, target_yl, gender):
             f"{'不过需要留意的是，' + risk_flags[0] + '。' if risk_flags else '虽然细节沟通上仍需磨合节奏，但整体并无颠覆性的硬伤。'}"
             f"建议保持真诚从容的互动频率，不必过度试探猜忌，在日常具体事务的共同参与中水到渠成地稳固关系。"
         )
-    elif len(risk_flags) >= 3 or (tendency == '败' and (pf_liuhe['void'] or actor_other['void'] or rel_code == 'B克A')):
+    elif len(risk_flags) >= 3 or (tendency == '败' and len(risk_flags) >= 2 and len(good_flags) <= 1):
         level, label = 'caution', '阻力偏大 · 谨慎止损'
         headline = '关系基础不稳且隐患明显，切忌盲目强推或自我消耗'
         conclusion = (
@@ -685,31 +698,61 @@ def _build_health_verdict(d, pkg, question, self_yl, target_yl):
     severe_signals = []
     positive_signals = []
 
-    if any(x in pf_subj['hCs'] for x in ('死', '墓', '绝')) or month_press or pf_subj['grade'] in ('凶', '大凶'):
-        severe_signals.append('事主落宫见休囚受制或凶格干扰，自身抗压与恢复底盘偏弱')
+    if (
+        any(x in pf_subj['hCs'] for x in ('死', '墓', '绝'))
+        or month_press
+        or pf_subj['grade'] in ('凶', '大凶')
+        or pf_subj['void']
+        or pf_subj['jixing']
+        or pf_subj['tomb']
+    ):
+        severe_signals.append('事主落宫见休囚受制、空墓击刑或凶格干扰，自身抗压与恢复底盘偏弱')
     else:
         positive_signals.append('自身代表符号得一定生扶地利，基础元气与恢复底子尚在')
 
+    # 天芮为病神（反向用神）：临死门/凶神/旺相不空/克泄事主均为病势偏重信号
+    rui_has_harsh = (
+        pf_rui['gate'] in ('死门', '伤门', '惊门')
+        or pf_rui['god'] in ('白虎', '玄武', '螣蛇')
+        or pf_rui['grade'] in ('凶', '大凶')
+    )
     if rui_rel == 'B克A' and not pf_rui['void']:
         severe_signals.append('天芮病星克制事主落宫，当前不适症状或精力透支感较为明显，不可硬扛')
     elif rui_rel == 'A生B':
         severe_signals.append('事主落宫反生天芮病星（“泄气滋病”之象），说明持续劳累焦虑正在不断消耗精力助长不适')
-    elif pf_rui['void'] or pf_rui['starWang'] in ('休', '囚', '废') or rui_rel == 'A克B':
-        positive_signals.append('天芮病星处于休囚或受制状态，眼前暂未呈失控急险之势')
+    if (pf_rui['starWang'] in ('旺', '相') and not pf_rui['void']) or (rui_has_harsh and not pf_rui['void']):
+        severe_signals.append(
+            f"天芮病星落{pf_rui['name']}（月令{pf_rui['starWang']}、临{pf_rui['god']}·{pf_rui['gate']}），病灶缠绵或急性负荷偏重，务须规范专科排查"
+        )
+    elif pf_rui['void'] or (pf_rui['starWang'] in ('休', '囚', '废') and not rui_has_harsh) or rui_rel == 'A克B':
+        positive_signals.append('天芮病星处于休囚、逢空或受制状态，眼前暂未呈失控急险之势')
 
-    if pf_sg['void'] or pf_sg['gate'] in ('死门', '惊门') or (pf_sg['gate'] == '生门' and is_elder):
-        severe_signals.append('代表后续走势的时干落宫存在空亡或缠绵发展信号，旧疾久病须防空亡填实/冲实月份出现反复')
+    if (
+        pf_sg['void']
+        or pf_sg['gate'] in ('死门', '惊门')
+        or pf_sg['jixing']
+        or pf_sg['grade'] in ('凶', '大凶')
+        or (pf_sg['gate'] == '生门' and is_elder)
+    ):
+        severe_signals.append('代表后续走势的时干落宫见空亡、击刑或凶门凶格，病势易反复迁延，须防填实/冲实节点出现波动')
 
     if si_rel in ('B生A', 'B克A', '同宫') and pf_subj['palWang'] in ('休', '囚', '死'):
         severe_signals.append(f"代表阻滞的死门落{pf_si['name']}与事主产生生克牵连，提示病程缠绵、恢复周期偏慢")
 
-    if xin_to_rui == 'A克B' or yi_to_rui == 'A克B' or xin_to_subj == 'A生B':
+    # 医药救应核验：天心（西医）或乙奇（中医）克制天芮为“药能克病”；反生天芮或双双不克则见效偏慢
+    med_suppresses = (xin_to_rui == 'A克B' and not pf_xin['void']) or (yi_to_rui == 'A克B' and not pf_yi['void'])
+    med_feeds_rui = (xin_to_rui == 'A生B' and yi_to_rui != 'A克B') or (yi_to_rui == 'A生B' and xin_to_rui != 'A克B')
+    if med_suppresses:
         if pf_yi['god'] in ('玄武', '白虎') or pf_yi['tomb']:
             severe_signals.append('医药符号乙奇临凶神或入墓，常规吃药调理见效偏慢，需专科复评调整方案')
         else:
-            positive_signals.append('代表医疗方案的天心星或乙奇能够制衡病星、帮扶自身，规范就医对症干预效果积极')
+            positive_signals.append('代表医疗方案的天心星或乙奇能够制衡病星，规范就医对症干预效果积极')
+    elif med_feeds_rui or (xin_to_subj != 'A生B' and not pf_rui['void'] and rui_has_harsh):
+        severe_signals.append('天心星与乙奇对天芮病星制约力不足，常规对症用药易见效偏慢，务必尽早赴正规三甲专科系统评估')
+    elif xin_to_subj == 'A生B' and not pf_xin['void']:
+        positive_signals.append('天心星生助事主落宫，专科干预与科学护理能提供一定托底支持')
 
-    if len(severe_signals) >= 2 and not positive_signals:
+    if len(severe_signals) >= 2 and len(severe_signals) > len(positive_signals):
         level, label = 'caution', '负荷偏重 · 及时就医'
         headline = '盘面提示体能消耗较重、外部恢复阻力较大，务请重视专业诊疗'
         conclusion = (
@@ -719,7 +762,7 @@ def _build_health_verdict(d, pkg, question, self_yl, target_yl):
             f"提示当下单纯靠硬撑或自行经验调理很难快速扭转疲劳与病势。"
             f"强烈建议优先以正规医院专科检查与执业医师方案为准，把重心放在减轻消耗、稳固基础体征与科学陪护上。"
         )
-    elif positive_signals and len(severe_signals) <= 1:
+    elif len(positive_signals) >= 2 and len(severe_signals) == 0:
         level, label = 'good', '正气尚稳 · 调养可缓'
         headline = '病星受制而医药救应有源，配合规范检查与作息调养有望逐步恢复'
         conclusion = (
@@ -1027,11 +1070,79 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
 
     zs_ok = not pf_zs['void'] and pf_zs['gateRel'] not in ('门迫', '门制')
 
+    # 领域专属摘要与倾向校准（让用户第一眼在核心结论里就能看到本领域的关键用神）
+    domain_lead = ''
+    if category == '求财':
+        sheng_pal = loc_shen.get('生门') or _find_gate_palace(d, '生门') or 8
+        wu_pal = loc_shen.get('戊') or real_palace_tp(d, '戊子') or 2
+        pf_sheng = _palace_profile(d, det, sheng_pal)
+        pf_wu = _palace_profile(d, det, wu_pal, '戊')
+        sheng_code, _ = _wuxing_interaction(actor_self, label_self, pf_sheng, '生门')
+        wu_damaged = pf_wu['void'] or pf_wu['jixing'] or pf_wu['pair'] in ('戊+辛', '辛+戊', '戊+己', '戊+壬')
+        if sheng_code in ('B生A', '比和', '同宫') and not pf_sheng['void'] and not wu_damaged:
+            domain_lead = f"利润看生门（落{pf_sheng['name']}）生助或比和于你，且本金甲子戊未见空破，"
+            if raw_t == '两可' and zs_ok:
+                raw_t = '成'
+        elif pf_sheng['void'] or wu_damaged or sheng_code == 'B克A':
+            domain_lead = f"利润生门（落{pf_sheng['name']}{'逢空' if pf_sheng['void'] else ''}）或本金甲子戊（落{pf_wu['name']}{'逢空/击刑' if wu_damaged else ''}）存在明显损耗与回款卡点，"
+            if raw_t == '两可':
+                raw_t = '败'
+        else:
+            domain_lead = f"利润看生门落{pf_sheng['name']}、本金甲子戊落{pf_wu['name']}，"
+    elif category == '官司':
+        kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
+        jing_pal = loc_shen.get('惊门') or _find_gate_palace(d, '惊门') or 7
+        geng_pal = loc_shen.get('庚') or real_palace_tp(d, '庚午') or 7
+        pf_kai = _palace_profile(d, det, kai_pal)
+        pf_jing = _palace_profile(d, det, jing_pal)
+        pf_geng = _palace_profile(d, det, geng_pal, '庚')
+        kai_code, _ = _wuxing_interaction(actor_self, label_self, pf_kai, '开门')
+        geng_code, _ = _wuxing_interaction(actor_self, label_self, pf_geng, '庚')
+        if pf_jing['void'] and kai_code in ('B生A', '比和', '同宫', 'A克B'):
+            domain_lead = f"主口舌争讼的惊门落{pf_jing['name']}逢空亡，且裁决开门（落{pf_kai['name']}）未压制我方，有平息或调解缓和之象，"
+            if raw_t == '败':
+                raw_t = '两可'
+        elif geng_code == 'A克B' and kai_code in ('B生A', '比和', '同宫') and not pf_kai['void']:
+            domain_lead = f"裁决看开门（落{pf_kai['name']}）偏利我方，且我方宫位克制对手庚宫，具备据理力争与调解主动权，"
+            if raw_t == '败':
+                raw_t = '两可'
+        else:
+            domain_lead = f"裁决看开门落{pf_kai['name']}、口舌争端看惊门落{pf_jing['name']}，"
+    elif category == '事业官运':
+        kai_pal = loc_shen.get('开门') or _find_gate_palace(d, '开门') or 6
+        pf_kai = _palace_profile(d, det, kai_pal)
+        kai_code, _ = _wuxing_interaction(actor_self, label_self, pf_kai, '开门')
+        domain_lead = f"岗位平台看开门（落{pf_kai['name']}{'逢空' if pf_kai['void'] else ''}）与值符（落{pf_zf['name']}），"
+        if kai_code in ('B生A', '比和', '同宫') and not pf_kai['void'] and pf_kai['gateRel'] != '门迫' and raw_t == '败' and not pf_main['void']:
+            raw_t = '两可'
+
+    # 真实卡点归纳：绝不把大吉/吉格塞进“核心卡点在于”或“但另一方面”
+    bottleneck_parts = []
+    if pf_main['grade'] in ('大凶', '凶'):
+        bottleneck_parts.append(f"{pf_main['name']}成「{pf_main['pair']} · {pf_main['geju']}」格（{pf_main['gejuDesc']}）")
+    if pf_main['void'] or pf_zs['void']:
+        bottleneck_parts.append('关键宫位逢空亡，条件尚未坐实')
+    if pf_main['gateRel'] in ('门迫', '门制') or pf_zs['gateRel'] in ('门迫', '门制'):
+        bottleneck_parts.append('门宫相迫，执行衔接别扭费力')
+    if pf_main['jixing'] or pf_main['tomb']:
+        bottleneck_parts.append('用神见六仪击刑或入墓，施展受限')
+    if main_rel_code == 'B克A':
+        bottleneck_parts.append('事体宫反克于你，外部门槛或对方态度偏强势')
+    if det.get('fanyin_type'):
+        bottleneck_parts.append(f"大局见{det['fanyin_type']}，过程易生反复变动")
+    elif det.get('fuyin_type'):
+        bottleneck_parts.append(f"大局见{det['fuyin_type']}，推进节奏偏慢")
+
+    if bottleneck_parts:
+        bottleneck_text = '，且'.join(bottleneck_parts[:2])
+    else:
+        bottleneck_text = f"{pf_main['name']}落宫气场偏弱或外部条件尚未齐备"
+
     if raw_t == '成' and zs_ok:
         level, label = 'good', '顺势可为 · 积极推进'
         headline = '核心用神得力且执行通道顺畅，具备落地成事的有利条件'
         conclusion = (
-            f"综合本局盘面推演，{'你所问之事整体处于顺势可成区间' if question else '当前时局气场对你较为有利，适合主动推进重点计划'}。"
+            f"综合本局盘面推演，{domain_lead}{'你所问之事整体处于顺势可成区间' if question else '当前时局气场对你较为有利，适合主动推进重点计划'}。"
             f"核心依据在于：{pf_main['name']}「{pf_main['pair']} · {pf_main['geju']}」格局向好，且负责落地的「{pf_zs['gate']}」值使门未逢空破，说明不仅方向上有机会，现实执行层面也有抓手。"
             f"{'唯需留意大局伏吟节奏偏慢，宜稳扎稳打莫催促过急。' if det.get('fuyin_type') else '唯需留意大局反吟易有细节反复，关键共识须及时落纸锁死。' if det.get('fanyin_type') else '建议趁气场顺畅备齐资料、主动对接关键节点，胜算较高。'}"
         )
@@ -1039,19 +1150,27 @@ def _build_general_or_domain_verdict(d, pkg, category, question, self_yl, target
         level, label = 'caution', '阻力较重 · 宜守忌冲'
         headline = '盘面核心用神受制或逢空，眼下强推易事倍功半，宜先避险蓄力'
         conclusion = (
-            f"从当前盘面信号直断，{'所谋事项眼下推进阻力较大，短期内很难一次达成预期目标' if question else '当前时局外部掣肘偏多，不宜在此时贸然启动高风险决策或正面硬碰'}。"
-            f"核心卡点在于：{pf_main['name']}成「{pf_main['pair']} · {pf_main['geju']}」格（{pf_main['gejuDesc']}）"
-            f"{'，且关键宫位逢空亡，条件尚未坐实' if pf_main['void'] or pf_zs['void'] else ''}"
-            f"{'，加之事体宫反克于你，外部门槛或对方态度处于强势压制面' if main_rel_code == 'B克A' else ''}。"
+            f"从当前盘面信号直断，{domain_lead}{'所谋事项眼下推进阻力较大，短期内很难一次达成预期目标' if question else '当前时局外部掣肘偏多，不宜在此时贸然启动高风险决策或正面硬碰'}。"
+            f"核心卡点在于：{bottleneck_text}。"
             f"建议当前以“稳守阵脚、控制损耗、核实信息”为第一原则，等待空亡填实或外部条件松动后再择机而动。"
         )
     else:
         level, label = 'neutral', '吉凶互见 · 审慎择机'
         headline = '机会与卡点并存，成败取决于能否避开四害短板、分步落地'
+        side_positive = (
+            f"{pf_main['name']}见「{pf_main['pair']} · {pf_main['geju']}」吉象与{pf_zf['name']}值符仍留有运作回旋空间"
+            if pf_main['grade'] in ('大吉', '吉')
+            else f"{pf_zf['name']}值符与局部格局仍留有运作回旋空间"
+        )
+        side_risk = (
+            '值使门执行端存在门迫/空亡卡点，容易“谈得好、落得慢”'
+            if not zs_ok
+            else bottleneck_text
+        )
         conclusion = (
-            f"本局呈现出“有机会窗口，但过程附带明显约束条件”的拉锯态势。"
-            f"一方面，盘面并未完全封死通道，{pf_zf['name']}值符与局部格局仍留有运作回旋空间；"
-            f"但另一方面，{'值使门执行端存在门迫/空亡卡点，容易“谈得好、落得慢”' if not zs_ok else pf_main['gejuDesc']}。"
+            f"本局呈现出“有机会窗口，但过程附带明显约束条件”的拉锯态势。{domain_lead}"
+            f"一方面，盘面并未完全封死通道，{side_positive}；"
+            f"但另一方面，{side_risk}。"
             f"因此不宜抱有毕其功于一役的侥幸，建议先以小成本试探核实核心条款，边验证边推进最为稳妥。"
         )
 
@@ -1402,6 +1521,250 @@ def _build_weather_verdict(d, pkg, question):
     }
 
 
+def _build_lost_verdict(d, pkg, question, self_yl, target_yl):
+    """失物/寻人专属直断：紧扣内外盘远近、反吟主快/伏吟未动、时干与日干生克、六合/玄武方位。"""
+    det = pkg['detect']
+    rg_stem = visible_stem(d['rgz'])
+    sg_stem = visible_stem(d['hgz'])
+    pf_rg = _palace_profile(d, det, det['palaces']['日干'], rg_stem)
+    pf_sg = _palace_profile(d, det, det['palaces']['时干'], sg_stem)
+    pf_self_yl = _palace_profile(d, det, real_palace_tp(d, self_yl['gz']), self_yl['stem']) if self_yl else None
+    actor_self = pf_self_yl or pf_rg
+    label_self = f"你的年命（{self_yl['label']}）" if pf_self_yl else f"失主/问者（日干{rg_stem}）"
+
+    lh_pal = next((p for p, g in d['gods'].items() if g == '六合'), 4)
+    xw_pal = next((p for p, g in d['gods'].items() if g == '玄武'), 1)
+    pf_lh = _palace_profile(d, det, lh_pal)
+    pf_xw = _palace_profile(d, det, xw_pal)
+
+    sg_rel_code, sg_rel_text = _wuxing_interaction(actor_self, label_self, pf_sg, f"所寻标的（时干{sg_stem}）")
+    fuyin = bool(det.get('fuyin_type'))
+    fanyin = bool(det.get('fanyin_type'))
+
+    find_signals = []
+    hard_signals = []
+
+    if sg_rel_code in ('B生A', '比和', '同宫'):
+        find_signals.append(f"时干宫（{pf_sg['name']}）生助或同宫比和于你，呈“物来就我/归返”之象")
+    elif sg_rel_code == 'A克B' and not pf_sg['void']:
+        find_signals.append(f"你落宫克制时干宫（{pf_sg['name']}），失主能掌控线索，用心排查有望找回")
+    elif sg_rel_code == 'B克A':
+        hard_signals.append(f"时干宫（{pf_sg['name']}）反克失主落宫，寻回阻力偏大或过程易生波折")
+
+    if pf_sg['io'] == '内盘':
+        find_signals.append(f"时干落{pf_sg['name']}属内盘（{pf_sg['dir']}），主距离较近、多在熟悉场所或近处范围")
+    else:
+        hard_signals.append(f"时干落{pf_sg['name']}属外盘（{pf_sg['dir']}），主已离开原处或距离偏远")
+
+    if fanyin:
+        find_signals.append(
+            f"大局见{det['fanyin_type']}，奇门寻物有“反吟主快”之断，{'且在内盘更易迅速得信' if pf_sg['io'] == '内盘' else '虽在外盘亦易较快有音信动态'}"
+        )
+    elif fuyin and (pf_sg['jixing'] or pf_sg['tomb'] or pf_sg['gate'] in ('死门', '杜门', '惊门') or pf_sg['god'] in ('玄武', '白虎') or pf_sg['grade'] in ('凶', '大凶')):
+        hard_signals.append(f"大局见{det['fuyin_type']}且时干见击刑/入墓或凶门凶神，易有破财散失、滞留难寻之象")
+    elif fuyin and not pf_sg['void']:
+        find_signals.append(f"大局见{det['fuyin_type']}且未见击刑空亡，标的未远移，重点回溯原处或最后放置位置可寻")
+
+    if pf_sg['void']:
+        hard_signals.append(f"时干落{pf_sg['name']}逢旬空，目前线索尚虚或被遮挡，需待冲实/填实节点核查")
+    if pf_sg['tomb'] or pf_sg['jixing']:
+        hard_signals.append(f"时干见{'入墓' if pf_sg['tomb'] else ''}{'且' if pf_sg['tomb'] and pf_sg['jixing'] else ''}{'六仪击刑' if pf_sg['jixing'] else ''}，标的易藏于暗处角落或已受阻损")
+    if pf_sg['god'] in ('玄武', '白虎') or pf_sg['gate'] in ('死门', '杜门'):
+        hard_signals.append(f"时干临{pf_sg['god']}·{pf_sg['gate']}，须防隐匿难见、被他人误拿或已发生转移")
+
+    if len(find_signals) >= 2 and len(hard_signals) == 0:
+        level, label = 'good', '线索尚明 · 宜速排查'
+        headline = f"盘面倾向有寻回线索，优先沿「{pf_sg['dir']}（{pf_sg['name']} · {pf_sg['io']}）」排查"
+        conclusion = (
+            f"从奇门寻人寻物取象直断，本局存在较明显的找回线索。核心依据在于：{'；'.join(find_signals[:2])}。"
+            f"标的（时干{sg_stem}）落{pf_sg['name']}对应地理方位偏「{pf_sg['dir']}」（{pf_sg['io']}），"
+            f"{'大局反吟提示消息来得较快，建议抓紧第一时间按方位回溯联系。' if fanyin else '建议从最后确认使用的地点与近处角落逐一复查。'}"
+        )
+    elif (pf_sg['jixing'] and fuyin) or (len(hard_signals) >= 3 and len(hard_signals) > len(find_signals) + 1):
+        level, label = 'caution', '线索受阻 · 抓紧核查'
+        headline = f"标的逢空墓或外盘远移，寻回难度偏高，建议同步报警并沿「{pf_sg['dir']}」排查"
+        conclusion = (
+            f"从当前盘面信号来看，此次失物/寻人线索偏隐蔽，仅靠零散摸排短期内较难轻松找回。"
+            f"主要阻力在于：{'；'.join(hard_signals[:2])}。"
+            f"可优先结合时干所落「{pf_sg['dir']}（{pf_sg['name']} · {pf_sg['io']}）」及六合方位「{pf_lh['dir']}（{pf_lh['name']}）」调取监控与沿途线索；"
+            f"若涉及人员走失或贵重财物，切勿单靠盘面等待，请立即报警并发动现实渠道协查。"
+        )
+    else:
+        level, label = 'neutral', '明暗交织 · 循迹核查'
+        headline = f"找回与隐匿信号并存，重点围绕「{pf_sg['dir']}（{pf_sg['name']}）」核实线索"
+        find_hint = find_signals[0] if find_signals else f"时干落{pf_sg['name']}留有方位线索"
+        hard_hint = hard_signals[0] if hard_signals else '移位或遮挡干扰尚存'
+        conclusion = (
+            f"本局寻人寻物信号明暗交织：一方面，{find_hint}；"
+            f"另一方面，{hard_hint}。"
+            f"建议优先围绕「{pf_sg['dir']}（{pf_sg['name']} · {pf_sg['io']}）」由近及远倒查行程、询问相关人员并核对监控，避免盲目猜测或主观指认他人。"
+        )
+
+    grounds = [
+        {
+            'title': '1. 大局动静（反吟/伏吟）与失主落宫定位',
+            'bullets': [
+                *_global_pattern_bullet(det),
+                f"{label_self}落{actor_self['name']}（{actor_self['dir']} · {actor_self['io']}），成「{actor_self['pair']} · {actor_self['geju']}」格。"
+                + _describe_cs_and_harms(actor_self, '失主'),
+            ],
+        },
+        {
+            'title': f"2. 目标方位与远近线索：标的（时干{sg_stem}）内外盘及主客生克",
+            'bullets': [
+                f"所寻标的（时干{sg_stem}）落{pf_sg['name']}（{pf_sg['dir']} · {pf_sg['io']}），临{pf_sg['god']}、{pf_sg['star']}、{pf_sg['gate']}，"
+                f"成「{pf_sg['pair']} · {pf_sg['geju']}」格。" + _describe_cs_and_harms(pf_sg, '标的'),
+                sg_rel_text,
+            ],
+        },
+        {
+            'title': '3. 六合（踪迹/协查）与玄武（隐匿方位）参看',
+            'bullets': [
+                f"六合（线索与走失人去向参看）落{pf_lh['name']}（{pf_lh['dir']} · {pf_lh['io']}），临{pf_lh['star']}·{pf_lh['gate']}{'（逢空）' if pf_lh['void'] else ''}。",
+                f"玄武（隐匿或遗失环节参看）落{pf_xw['name']}（{pf_xw['dir']} · {pf_xw['io']}），临{pf_xw['star']}·{pf_xw['gate']}——仅作排查盲区提示，切勿凭盘面指认任何具体个人。",
+            ],
+        },
+    ]
+
+    return {
+        'tag': '问寻人寻物',
+        'headline': headline,
+        'tendencyLabel': label,
+        'tendencyLevel': level,
+        'conclusion': conclusion,
+        'grounds': grounds,
+        'adviceIntro': '奇门寻人寻物仅作方位与动静节奏参考；涉及人员走失或贵重失物，第一时间报警与调取监控永远是最高优先级。',
+        'actions': [
+            f"1. 现实排查路线：优先沿「{pf_sg['dir']}（{pf_sg['name']} · {pf_sg['io']}）」及最后确认使用的场所由近及远复查，留意夹缝、柜内或中途停靠点。",
+            "2. 调取客观证据：尽快联系物业、车站/商户失物招领及沿途监控；人员走失或涉盗窃时立即向公安机关报案，切忌凭主观或盘面怀疑他人。",
+            f"3. 消息窗口参考：{_timing_text(pkg, d)}",
+        ],
+        'timingSummary': _timing_text(pkg, d),
+    }
+
+
+def _build_fengshui_verdict(d, pkg, category, question, self_yl, target_yl):
+    """风水阳宅/阴宅专属直断：紧扣生门（阳宅房屋）、死门（地基/阴宅）、时干（外环境）与日干（居住者）生克。"""
+    det = pkg['detect']
+    rg_stem = visible_stem(d['rgz'])
+    sg_stem = visible_stem(d['hgz'])
+    pf_rg = _palace_profile(d, det, det['palaces']['日干'], rg_stem)
+    pf_sg = _palace_profile(d, det, det['palaces']['时干'], sg_stem)
+    pf_self_yl = _palace_profile(d, det, real_palace_tp(d, self_yl['gz']), self_yl['stem']) if self_yl else None
+    actor_self = pf_self_yl or pf_rg
+    label_self = f"居住者年命（{self_yl['label']}）" if pf_self_yl else f"居住者/问者（日干{rg_stem}）"
+
+    sheng_pal = _find_gate_palace(d, '生门') or 8
+    si_pal = _find_gate_palace(d, '死门') or 2
+    rui_pal = _find_star_palace(d, '天芮') or 2
+    pf_sheng = _palace_profile(d, det, sheng_pal)
+    pf_si = _palace_profile(d, det, si_pal)
+    pf_rui = _palace_profile(d, det, rui_pal)
+
+    is_yin = (category == '风水阴宅') or bool(re.search(r'阴宅|坟|墓|祖坟|迁坟', question or ''))
+    core_pf = pf_si if is_yin else pf_sheng
+    core_label = '阴宅/地基（死门）' if is_yin else '阳宅房屋（生门）'
+
+    core_rel_code, core_rel_text = _wuxing_interaction(actor_self, label_self, core_pf, core_label)
+    sg_rel_code, sg_rel_text = _wuxing_interaction(actor_self, label_self, pf_sg, f"周边外环境（时干{sg_stem}）")
+    si_rel_code, si_rel_text = _wuxing_interaction(actor_self, label_self, pf_si, '地基/地段（死门）')
+    rui_rel_code, _ = _wuxing_interaction(actor_self, label_self, pf_rui, '隐患/病神（天芮）')
+
+    good_flags = []
+    risk_flags = []
+
+    if core_rel_code in ('B生A', '比和', '同宫'):
+        good_flags.append(f"{core_label}落{core_pf['name']}生助或比和居住者，主体居住气场契合度较好")
+    elif core_rel_code == 'B克A':
+        risk_flags.append(f"{core_label}落{core_pf['name']}反克居住者，长期居住易感压抑或精力消耗偏大")
+
+    if sg_rel_code in ('B生A', '比和', '同宫'):
+        good_flags.append(f"外部环境（时干落{pf_sg['name']}）生助居住者，周边配套与外部气场相对友善")
+    elif sg_rel_code == 'B克A':
+        risk_flags.append(f"外部环境（时干落{pf_sg['name']}）克制居住者，需留意周边噪音、道路直冲或外部环境干扰")
+
+    if not is_yin and si_rel_code in ('B生A', '比和', '同宫') and not pf_si['jixing'] and pf_si['grade'] not in ('凶', '大凶'):
+        good_flags.append(f"地段地基（死门落{pf_si['name']}）平稳生助，基础格局扎实")
+
+    for tag_name, pf_x in [(core_label, core_pf), ('周边环境（时干）', pf_sg), ('地基（死门）', pf_si)]:
+        if pf_x['jixing'] or pf_x['tomb'] or pf_x['void'] or pf_x['grade'] in ('大凶', '凶') or pf_x['pair'] in ('庚+庚', '辛+乙', '癸+辛', '己+辛', '庚+戊'):
+            issues = []
+            if pf_x['grade'] in ('大凶', '凶') or pf_x['pair'] in ('庚+庚', '辛+乙', '癸+辛', '己+辛', '庚+戊'):
+                issues.append(f"「{pf_x['pair']} · {pf_x['geju']}」")
+            if pf_x['jixing']:
+                issues.append('六仪击刑')
+            if pf_x['tomb']:
+                issues.append('入墓')
+            if pf_x['void']:
+                issues.append('逢空')
+            risk_flags.append(f"{tag_name}落{pf_x['name']}（{pf_x['dir']}）见{'、'.join(issues)}，局部动线、采光通风或周边设施存在短板")
+
+    if rui_rel_code == 'B克A' and not pf_rui['void']:
+        risk_flags.append(f"天芮落{pf_rui['name']}（{pf_rui['dir']}）克制居住者，需重点排查该方位潮湿、杂物堆积或空气流通问题")
+
+    if len(good_flags) >= 2 and len(risk_flags) <= 1:
+        level, label = 'good', '气场相生 · 宜居平稳'
+        headline = f"{core_label}与周边气场生助居住者，整体居住舒适度较好"
+        conclusion = (
+            f"从奇门阳宅/环境取象来看，本局整体偏向宜居平稳。核心亮点在于：{'；'.join(good_flags[:2])}。"
+            f"{'唯需略微留意：' + risk_flags[0] + '。' if risk_flags else '主体房屋、地段与居住者气场未见严重冲克，保持日常采光整洁即可。'}"
+        )
+    elif len(risk_flags) >= 2 and len(risk_flags) > len(good_flags):
+        level, label = 'caution', '局部见煞 · 宜先修缮'
+        headline = f"{core_label}或周边环境存在明显短板，建议结合实地采光动线针对性改善"
+        conclusion = (
+            f"从奇门环境取象来看，当前阳宅/地基存在较明显的气场短板与压抑隐患，整体呈弊多利少之象。"
+            f"主要问题集中在：{'；'.join(risk_flags[:2])}。"
+            f"建议重点核查「{core_pf['dir']}（{core_pf['name']}）」与「{pf_sg['dir']}（{pf_sg['name']}）」对应的房间采光、通风、潮湿渗水、噪音或动线阻隔问题，通过务实的工程修缮与空间整理逐步改善。"
+        )
+    else:
+        level, label = 'neutral', '利弊兼有 · 局部待调'
+        headline = f"{core_label}与外环境有优有缺，抓好重点方位收纳通风即可趋吉避害"
+        good_hint = good_flags[0] if good_flags else f"{core_label}落{core_pf['name']}尚有平稳基础"
+        risk_hint = risk_flags[0] if risk_flags else f"周边环境（{pf_sg['dir']}）易有细节干扰"
+        conclusion = (
+            f"本局阳宅/环境呈现“利弊兼有、局部待调”的状态。"
+            f"有利之处在于：{good_hint}；"
+            f"需改善之处在于：{risk_hint}。"
+            f"整体不必过度焦虑，结合实地户型做好采光、通风与动线优化即可明显提升居住舒适度。"
+        )
+
+    grounds = [
+        {
+            'title': '1. 居住者（日干）与主体房屋（生门）/地基（死门）生克',
+            'bullets': [
+                *_global_pattern_bullet(det),
+                f"{label_self}落{actor_self['name']}（{actor_self['dir']}），成「{actor_self['pair']} · {actor_self['geju']}」格。" + _describe_cs_and_harms(actor_self, '居住者'),
+                f"阳宅房屋（生门）落{pf_sheng['name']}（{pf_sheng['dir']}），临{pf_sheng['god']}·{pf_sheng['star']}，成「{pf_sheng['pair']} · {pf_sheng['geju']}」格。" + core_rel_text,
+                f"地基/阴宅（死门）落{pf_si['name']}（{pf_si['dir']}），临{pf_si['god']}·{pf_si['star']}，成「{pf_si['pair']} · {pf_si['geju']}」格。" + si_rel_text,
+            ],
+        },
+        {
+            'title': '2. 外部周边环境（时干）与卫生健康盲区（天芮）排查',
+            'bullets': [
+                f"周边外环境（时干{sg_stem}）落{pf_sg['name']}（{pf_sg['dir']}），临{pf_sg['god']}·{pf_sg['star']}·{pf_sg['gate']}，成「{pf_sg['pair']} · {pf_sg['geju']}」格。" + sg_rel_text,
+                f"天芮星落{pf_rui['name']}（{pf_rui['dir']}），可对应排查家中该方位是否存在潮湿、堆杂、采光不足或设备异响等现实隐患。",
+            ],
+        },
+    ]
+
+    return {
+        'tag': '问阴宅堪舆' if is_yin else '问阳宅环境',
+        'headline': headline,
+        'tendencyLabel': label,
+        'tendencyLevel': level,
+        'conclusion': conclusion,
+        'grounds': grounds,
+        'adviceIntro': '现代视角下的奇门环境分析重在排查采光、通风、噪音、动线与居住舒适度，请以现实建筑工程与宜居标准为先，切勿轻信恐吓性民俗说法。',
+        'actions': [
+            f"1. 重点方位实地排查：优先检查房屋「{core_pf['dir']}（{core_pf['name']}）」与「{pf_sg['dir']}（{pf_sg['name']}）」区域的光线、通风、墙体渗水、电器管线及周边噪音源。",
+            f"2. 务实空间改善：针对「{pf_rui['dir']}（{pf_rui['name']}）」方位保持干燥整洁、减少杂物淤积，通过合理照明与动线整理提升整体居住体验。",
+            f"3. 关键节点参考：{_timing_text(pkg, d)}涉及购房选址或装修改造，务必结合建筑安全、产权与周边规划综合评估。",
+        ],
+        'timingSummary': _timing_text(pkg, d),
+    }
+
+
 def build_verdict(chart, *, category=None, question='', pkg=None, year_life_raw=None, target_year_life_raw=None, gender=None):
     """生成前端直接展示的白话预测结果字典。无论是否有具体问项，均输出完整结论、依据与建议。"""
     self_yl = parse_year_life(year_life_raw) if year_life_raw else None
@@ -1421,6 +1784,10 @@ def build_verdict(chart, *, category=None, question='', pkg=None, year_life_raw=
         out = _build_health_verdict(chart, pkg, question, self_yl, target_yl)
     elif category == '天气':
         out = _build_weather_verdict(chart, pkg, question)
+    elif category == '走失':
+        out = _build_lost_verdict(chart, pkg, question, self_yl, target_yl)
+    elif category in ('风水阳宅', '风水阴宅'):
+        out = _build_fengshui_verdict(chart, pkg, category, question, self_yl, target_yl)
     else:
         out = _build_general_or_domain_verdict(chart, pkg, category, question, self_yl, target_yl)
 

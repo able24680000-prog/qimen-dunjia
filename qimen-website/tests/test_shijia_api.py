@@ -250,6 +250,36 @@ class VerdictNarrativeTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 run_analysis({'mode': 'chart', 'time': '2026-06-22 14:30', 'yearLife': bad})
 
+    def test_specialized_lost_fengshui_and_no_auspicious_bottleneck(self):
+        # 1. 风水阳宅/阴宅专属直断
+        fs = run_analysis({
+            'mode': 'event',
+            'time': '2004-07-21 08:40',
+            'category': '风水阳宅',
+            'question': '这套住宅居住环境如何？',
+        })
+        self.assertEqual(fs['verdict']['tag'], '问阳宅环境')
+        self.assertIn('阳宅', fs['verdict']['conclusion'])
+        self.assertNotIn('飞鸟跌穴', fs['verdict']['conclusion'].split('核心卡点在于')[-1] if '核心卡点在于' in fs['verdict']['conclusion'] else '')
+
+        # 2. 通用/竞争/官司盘中吉格不得被归为“但另一方面”的负面短板
+        for ts, cat in [('1999-02-20 10:30', '官司'), ('2001-06-11 13:20', '事业官运')]:
+            res = run_analysis({'mode': 'event', 'time': ts, 'category': cat, 'question': f'问{cat}'})
+            conc = res['verdict']['conclusion']
+            if '但另一方面' in conc:
+                neg_part = conc.split('但另一方面', 1)[1]
+                for good_geju in ('青龙转光', '狱神得奇', '飞鸟跌穴', '青龙返首'):
+                    self.assertNotIn(good_geju, neg_part)
+
+        # 3. 健康危重局（天芮临死门玄武）不得误判为 good
+        health = run_analysis({
+            'mode': 'event',
+            'time': '2016-12-02 17:48',
+            'category': '健康',
+            'question': '问长辈重病走势',
+        })
+        self.assertEqual(health['verdict']['tendencyLevel'], 'caution')
+
 
 if __name__ == '__main__':
     unittest.main()
