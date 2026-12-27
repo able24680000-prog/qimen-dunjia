@@ -18,6 +18,7 @@
     "knowledge:update": "node scripts/update-judgement-table.mjs",
     "verify:lint": "node scripts/verify-lint.mjs",
     "verify:browser-modules": "node --test tests/*.test.mjs",
+    "verify:benchmark": "python3 -B scripts/verify-benchmark.py",
     "verify:e2e": "python3 -B tests/e2e/smoke.py"
   },
   "dependencies": {

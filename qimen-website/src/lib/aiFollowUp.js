@@ -7,6 +7,14 @@
  */
 
 const AI_CONFIG_KEY = 'qimen-ai-config-v1'
+const AI_SESSION_KEY = 'qimen-ai-session-key-v1'
+
+export const AI_PROVIDER_PRESETS = [
+  { id: 'deepseek', label: 'DeepSeek', apiUrl: 'https://api.deepseek.com/v1/chat/completions', model: 'deepseek-chat' },
+  { id: 'openai', label: 'OpenAI', apiUrl: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+  { id: 'openrouter', label: 'OpenRouter', apiUrl: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat' },
+  { id: 'siliconflow', label: '硅基流动', apiUrl: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3' },
+]
 
 const PALACE_DIR_NAME = {
   1: '正北（坎一宫）',
@@ -44,10 +52,29 @@ export function loadAiConfig() {
   if (typeof window === 'undefined') {
     return { apiUrl: defaultUrl, apiKey: '', model: envModel, enabled: false }
   }
+  let sessionKey = ''
+  try {
+    sessionKey = (window.sessionStorage.getItem(AI_SESSION_KEY) || '').trim()
+  } catch {
+    // ignore sessionStorage access errors
+  }
   try {
     const saved = JSON.parse(window.localStorage.getItem(AI_CONFIG_KEY) || 'null')
     if (saved && typeof saved === 'object') {
-      const apiKey = typeof saved.apiKey === 'string' ? saved.apiKey.trim() : ''
+      // 自动迁移并清除旧版遗留在 localStorage 中的明文 apiKey
+      let apiKey = sessionKey
+      if (!apiKey && typeof saved.apiKey === 'string' && saved.apiKey.trim()) {
+        apiKey = saved.apiKey.trim()
+        try {
+          window.sessionStorage.setItem(AI_SESSION_KEY, apiKey)
+          window.localStorage.setItem(
+            AI_CONFIG_KEY,
+            JSON.stringify({ apiUrl: saved.apiUrl || defaultUrl, model: saved.model || envModel, enabled: Boolean(saved.enabled) })
+          )
+        } catch {
+          // ignore storage failure
+        }
+      }
       return {
         apiUrl: saved.apiUrl || defaultUrl,
         apiKey,
@@ -60,7 +87,7 @@ export function loadAiConfig() {
   }
   return {
     apiUrl: defaultUrl,
-    apiKey: '',
+    apiKey: sessionKey,
     model: envModel,
     enabled: false,
   }
@@ -68,7 +95,38 @@ export function loadAiConfig() {
 
 export function saveAiConfig(nextConfig) {
   if (typeof window === 'undefined') return
-  window.localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(nextConfig))
+  const apiKey = typeof nextConfig?.apiKey === 'string' ? nextConfig.apiKey.trim() : ''
+  const meta = {
+    apiUrl: (nextConfig?.apiUrl || '').trim(),
+    model: (nextConfig?.model || '').trim(),
+    enabled: Boolean(nextConfig?.enabled && apiKey),
+  }
+  try {
+    window.localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(meta))
+    if (apiKey) {
+      window.sessionStorage.setItem(AI_SESSION_KEY, apiKey)
+    } else {
+      window.sessionStorage.removeItem(AI_SESSION_KEY)
+    }
+  } catch {
+    // ignore storage failure
+  }
+}
+
+export function clearAiKey() {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.removeItem(AI_SESSION_KEY)
+    const saved = JSON.parse(window.localStorage.getItem(AI_CONFIG_KEY) || 'null')
+    if (saved && typeof saved === 'object') {
+      window.localStorage.setItem(
+        AI_CONFIG_KEY,
+        JSON.stringify({ apiUrl: saved.apiUrl || '', model: saved.model || '', enabled: false })
+      )
+    }
+  } catch {
+    // ignore
+  }
 }
 
 /**
@@ -277,12 +335,21 @@ export async function askFollowUpQuestion({ question, result, history = [], aiCo
     }
   }
 
+  const cellsSummary = (result?.cells || [])
+    .filter((c) => c.palace !== 5)
+    .map(
+      (c) =>
+        `${PALACE_DIR_NAME[c.palace]}：${c.god || '—'} / ${c.star || '—'} / ${c.gate || '—'} / 天盘${(c.heaven || []).join('')} / 地盘${(c.earth || []).join('')}${c.void ? ' [旬空]' : ''}${c.horse ? ' [驿马]' : ''}${c.roles?.length ? ` (${c.roles.join('、')})` : ''} · ${c.summary || ''}`
+    )
+    .join('\n')
+
   const systemPrompt = [
-    '你是一位严谨、通俗、理性的时家奇门遁甲（阳盘转盘拆补法）实战分析顾问。',
+    `你是一位严谨、通俗、理性的时家奇门遁甲（张志春《神奇之门》中五寄坤二 · ${result?.header?.ju_method_label || '拆补法'}）实战分析顾问。`,
     '请严格依据下方由本地引擎排出的【权威盘面数据包】与【初断结论】回答用户追问，绝不允许自行编造或篡改任何九宫落宫、星门神干与空亡数据。',
     '回答风格：直接给出清晰结论、点明对应的盘面宫位与符号依据、给出务实可执行的理性建议；不使用迷信恐吓或绝对化词汇（如必死、必败、邪灵等）。',
-    `【盘头】${result?.time || ''}｜${result?.header?.ganzhi || ''}｜${result?.header?.ju_name || ''}`,
-    `【初断结论】${result?.verdict?.conclusion || ''}`,
+    `【盘头】${result?.time || ''}｜${result?.header?.ganzhi || ''}｜${result?.header?.ju_name || ''}｜${result?.timeConvention || ''}`,
+    `【初断结论】${result?.verdict?.headline || ''}：${result?.verdict?.conclusion || ''}`,
+    cellsSummary ? `【九宫落宫简表】\n${cellsSummary}` : '',
     result?.report ? `【v2.6 盘面数据包】\n${result.report}` : '',
   ]
     .filter(Boolean)
@@ -297,21 +364,29 @@ export async function askFollowUpQuestion({ question, result, history = [], aiCo
     { role: 'user', content: question },
   ]
 
-  const resp = await fetch(cfg.apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${cfg.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: cfg.model || 'deepseek-chat',
-      messages,
-      temperature: 0.4,
-    }),
-  })
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timer = controller ? setTimeout(() => controller.abort(), 25000) : null
+  let resp
+  try {
+    resp = await fetch(cfg.apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model || 'deepseek-chat',
+        messages,
+        temperature: 0.4,
+      }),
+      signal: controller?.signal,
+    })
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 
   if (!resp.ok) {
-    throw new Error(`AI 接口返回状态 ${resp.status}，已可切换回本地引擎应答。`)
+    throw new Error(`AI 接口返回状态 ${resp.status}，已自动回退本地引擎应答。`)
   }
   const data = await resp.json()
   const content = data?.choices?.[0]?.message?.content?.trim()

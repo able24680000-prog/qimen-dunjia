@@ -10,7 +10,7 @@ const button = 'rounded border border-[var(--qm-border)] px-3 py-2 text-sm text-
 const names = { 1:'坎1',2:'坤2',3:'震3',4:'巽4',5:'中5',6:'乾6',7:'兑7',8:'艮8',9:'离9' }
 const categoryList = ['事业官运','求财','婚姻','健康','官司','考试','出行','走失','择吉','天气','风水阳宅','风水阴宅']
 const disclaimer = '以上内容属于传统文化与时空决策模型的分析参考，不构成绝对预测；涉及健康、法律、投资和重大人生决定时，请结合现实信息与专业意见。'
-function PlaceOptions({ form, update }) { return <details className="border-t border-[var(--qm-border-soft)] pt-3"><summary className="cursor-pointer text-sm">真太阳时、子时与手工局式</summary><div className="mt-3 grid gap-3"><label className="flex gap-2 text-sm"><input type="checkbox" name="trueSolar" checked={form.trueSolar} onChange={update} />使用真太阳时</label>{form.trueSolar && <label className="text-sm">所在地经度（东经为正）<input required type="number" step="any" min="-180" max="180" name="longitude" className={input} value={form.longitude} onChange={update} /></label>}<label className="text-sm">子时换日<select name="ziMode" className={input} value={form.ziMode} onChange={update}><option value="change">23点换日</option><option value="keep">0点换日</option></select></label><label className="text-sm">手工局式（可选，如阴遁二局）<input className={input} name="manualJu" value={form.manualJu} onChange={update} /></label></div></details> }
+function PlaceOptions({ form, update }) { return <details className="border-t border-[var(--qm-border-soft)] pt-3"><summary className="cursor-pointer text-sm">真太阳时、定局法、子时与手工局式</summary><div className="mt-3 grid gap-3"><label className="flex gap-2 text-sm"><input type="checkbox" name="trueSolar" checked={form.trueSolar} onChange={update} />使用真太阳时</label>{form.trueSolar && <label className="text-sm">所在地经度（东经为正）<input required type="number" step="any" min="-180" max="180" name="longitude" className={input} value={form.longitude} onChange={update} /></label>}<label className="text-sm">定局方法<select name="juMethod" className={input} value={form.juMethod} onChange={update}><option value="chaibu">拆补法（默认 · 交节换局）</option><option value="zhirun">置闰法（超神≥9天于芒种/大雪置闰）</option></select></label><label className="text-sm">子时换日<select name="ziMode" className={input} value={form.ziMode} onChange={update}><option value="change">23点换日</option><option value="keep">0点换日</option></select></label><label className="text-sm">手工局式（可选，如阴遁二局）<input className={input} name="manualJu" value={form.manualJu} onChange={update} /></label></div></details> }
 function TranscriptEditor({ data, setData }) {
   const updateHeader = (key,value) => setData((previous) => ({ ...previous, 盘头:{ ...previous.盘头, [key]:value } }))
   const updateCell = (palace,key,value) => setData((previous) => ({ ...previous, 九宫:{ ...previous.九宫, [palace]:{ ...previous.九宫[palace], [key]:value } } }))
@@ -71,8 +71,58 @@ function Casebook(){
     </details>
   </div>
 }
+function LifetimeVerdictCard({ verdict, titlePrefix = '' }) {
+  if (!verdict) return null
+  const toneCls =
+    verdict.tendencyLevel === 'good'
+      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+      : verdict.tendencyLevel === 'caution'
+        ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+        : 'border-[var(--qm-border)] bg-[var(--qm-surface-2)] text-[var(--qm-ink-soft)]'
+  return (
+    <div className="mt-4 rounded-lg border border-[var(--qm-border)] bg-[var(--qm-bg)]/70 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-semibold text-[var(--qm-primary)]">
+          {titlePrefix}{verdict.tag || '终身命局总览'}
+        </div>
+        {verdict.tendencyLabel && (
+          <span className={`rounded border px-2 py-0.5 text-xs font-medium ${toneCls}`}>
+            {verdict.tendencyLabel}
+          </span>
+        )}
+      </div>
+      {verdict.headline && <p className="mt-1.5 font-medium text-[var(--qm-ink)]">{verdict.headline}</p>}
+      {verdict.conclusion && <p className="mt-2 text-xs leading-6 text-[var(--qm-ink-soft)]">{verdict.conclusion}</p>}
+      {Array.isArray(verdict.grounds) && verdict.grounds.length > 0 && (
+        <div className="mt-3 space-y-2 border-t border-[var(--qm-border-soft)] pt-3">
+          {verdict.grounds.map((g, idx) => (
+            <div key={idx} className="text-xs leading-6">
+              <div className="font-semibold text-[var(--qm-ink)]">{g.title}</div>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[var(--qm-ink-soft)]">
+                {(g.bullets || []).map((b, bi) => (
+                  <li key={bi}>{b}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {Array.isArray(verdict.actions) && verdict.actions.length > 0 && (
+        <div className="mt-3 rounded border border-[var(--qm-border-soft)] bg-[var(--qm-surface)] p-3 text-xs leading-6">
+          <div className="font-semibold text-[var(--qm-primary)]">参考建议</div>
+          <div className="mt-1 space-y-1 text-[var(--qm-ink-soft)]">
+            {verdict.actions.map((a, ai) => (
+              <p key={ai}>{a}</p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function AdvancedShijia({mode,initialTime}) {
-  const [form,setForm]=useState({time:initialTime,birth:'',category:'求财',technique:'',symbols:'',focus:'',order:'九宫数序',compareOrder:false,gender:'',trueSolar:false,longitude:'',ziMode:'change',manualJu:'',sourcePalace:'4',targetPalaces:['1','6']})
+  const [form,setForm]=useState({time:initialTime,birth:'',category:'求财',technique:'',symbols:'',focus:'',order:'九宫数序',compareOrder:false,gender:'',trueSolar:false,longitude:'',ziMode:'change',juMethod:'chaibu',manualJu:'',sourcePalace:'4',targetPalaces:['1','6']})
   const [transcript,setTranscript]=useState({'盘头':{},'九宫':{}}); const [result,setResult]=useState(null);const [error,setError]=useState('');const [loading,setLoading]=useState(false)
   if (mode === 'casebook') return <Casebook />
   const update=e=>setForm(p=>({...p,[e.target.name]:e.target.type==='checkbox'?e.target.checked:e.target.value}))
@@ -90,6 +140,32 @@ export default function AdvancedShijia({mode,initialTime}) {
     {result?.mode==='cases' && <><h2 className="font-semibold">{result.status}</h2><p>{result.basis}</p>{result.items.map(item=><div key={item.id} className="mt-3 border-t border-[var(--qm-border-soft)] pt-3"><b>{item.id} · {item.title}</b><p>{item.point}</p><p className="text-xs">{item.basis} {item.note}</p></div>)}</>}
     {result?.mode==='compare' && <><h2 className="font-semibold">{result.header.ganzhi} · {result.header.ju_name}</h2><p>用神原宫 {names[result.source.palace]}：{chartSummary(result.source)}</p>{result.targets.map(cell=><div key={cell.palace} className="mt-3 border-t border-[var(--qm-border-soft)] pt-3"><b>目标 {names[cell.palace]}</b><p>{chartSummary(cell)}</p></div>)}<p className="mt-3">{result.note}</p></>}
     {result?.mode==='lifetime' && typeof result.status==='object' && <><h2 className="font-semibold">{result.status.状态}</h2><p>{result.status.待核.join('；')}</p></>}
-    {result?.mode==='lifetime' && typeof result.status==='string' && <><h2 className="font-semibold">{result.status} · {result.yearLife}</h2><p>{result.header.ganzhi} · {result.header.ju_name}；{result.timeConvention}</p><p>{result.order}；{result.ageNote}</p><div className="mt-4 grid grid-cols-3 gap-1">{result.cells.map(cell=><div key={cell.palace} className="min-h-24 border border-[var(--qm-border-soft)] p-2 text-xs leading-5"><b>{names[cell.palace]} {cell.void ? "空" : ""}{cell.horse ? " 马" : ""}</b><div>{cell.god || "—"}</div><div>{cell.star === "芮禽" ? "天芮、天禽" : cell.star || "—"}</div><div>{cell.gate || "—"} {cell.heaven.join("、")}</div><div>地盘 {cell.earth.join("、") || "—"}</div></div>)}</div><div className="mt-2 grid grid-cols-2 gap-2">{result.stages.map(item=><div key={item.年龄段[0]} className="border border-[var(--qm-border-soft)] p-2">{item.年龄段.join('—')}岁 · {item.宫}</div>)}</div>{result.orderComparison && <details className="mt-3"><summary>查看宫序比较</summary>{result.orderComparison.差异阶段.map((x,i)=><p key={i}>{x.年龄段.join('—')}岁：{x.默认宫} / {x.备选宫}</p>)}</details>}<details className="mt-3"><summary>命局分析依据</summary><pre className="whitespace-pre-wrap break-words font-sans">{result.report}</pre></details>{result.focusReport && <details className="mt-3"><summary>{result.focus}专项依据</summary><pre className="whitespace-pre-wrap break-words font-sans">{result.focusReport}</pre></details>}<p className="mt-4 text-xs">{disclaimer}</p></>}
+    {result?.mode==='lifetime' && typeof result.status==='string' && <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-[var(--qm-primary)]">{result.status} · 年命 {result.yearLife}</h2>
+        <span className="rounded border border-[var(--qm-border-soft)] bg-[var(--qm-surface-2)] px-2 py-0.5 text-xs text-[var(--qm-muted)]">{result.header.体系 || '时家阳盘转盘拆补'}</span>
+      </div>
+      <p className="mt-1 text-xs text-[var(--qm-ink-soft)]">{result.header.ganzhi} · {result.header.ju_name} ｜ {result.timeConvention}</p>
+      <p className="text-xs text-[var(--qm-muted)]">{result.order} · {result.ageNote}</p>
+      <LifetimeVerdictCard verdict={result.verdict} />
+      {result.focusVerdict && <LifetimeVerdictCard verdict={result.focusVerdict} titlePrefix={`专项 · ${result.focus}｜`} />}
+      <div className="mt-4">
+        <div className="mb-1.5 text-xs font-semibold text-[var(--qm-primary)]">八步大运阶段（{result.order}）</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {result.stages.map((item, idx)=><div key={item.年龄段[0]} className={`rounded border p-2 text-xs ${idx===0?'border-[var(--qm-primary)] bg-[var(--qm-accent-bg)] font-medium':'border-[var(--qm-border-soft)] bg-[var(--qm-bg)]/50'}`}>
+            <div className="text-[var(--qm-muted)]">{item.年龄段.join('—')}岁</div>
+            <div className="mt-0.5 font-semibold text-[var(--qm-ink)]">{item.宫}{idx===0?'（起运）':''}</div>
+          </div>)}
+        </div>
+      </div>
+      <div className="mt-4">
+        <div className="mb-1.5 text-xs font-semibold text-[var(--qm-primary)]">终身九宫命盘</div>
+        <div className="grid grid-cols-3 gap-1">{result.cells.map(cell=><div key={cell.palace} className="min-h-24 rounded border border-[var(--qm-border-soft)] bg-[var(--qm-bg)]/40 p-2 text-xs leading-5"><b>{names[cell.palace]} {cell.void ? "空" : ""}{cell.horse ? " 马" : ""}</b><div>{cell.god || "—"}</div><div>{cell.star === "芮禽" ? "天芮、天禽" : cell.star || "—"}</div><div>{cell.gate || "—"} {cell.heaven.join("、")}</div><div className="text-[var(--qm-muted)]">地盘 {cell.earth.join("、") || "—"}</div></div>)}</div>
+      </div>
+      {result.orderComparison && <details className="mt-3"><summary className="cursor-pointer text-xs font-medium text-[var(--qm-primary)]">查看宫序比较（{result.orderComparison.差异阶段.length} 处差异）</summary><div className="mt-1 space-y-1 text-xs">{result.orderComparison.差异阶段.map((x,i)=><p key={i}>{x.年龄段.join('—')}岁：{x.默认宫} / {x.备选宫}</p>)}</div></details>}
+      <details className="mt-3"><summary className="cursor-pointer text-xs font-medium text-[var(--qm-muted)]">展开 v2.6 原始命局分析数据包</summary><pre className="mt-1 whitespace-pre-wrap break-words font-sans text-xs">{result.report}</pre></details>
+      {result.focusReport && <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-[var(--qm-muted)]">展开 {result.focus} 原始专项数据包</summary><pre className="mt-1 whitespace-pre-wrap break-words font-sans text-xs">{result.focusReport}</pre></details>}
+      <p className="mt-4 text-xs text-[var(--qm-muted)]">{disclaimer}</p>
+    </>}
   </div></div>
 }

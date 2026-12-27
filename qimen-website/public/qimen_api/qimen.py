@@ -14,7 +14,7 @@ from event_scope import resolve_scope, infer_event_category
 from chart_review import compare_chart, snapshot
 from prediction_conclusion import question_window, render_conclusion
 from original_cases import retrieve, safe_title, safe_point, safe_note
-from verdict_narrative import build_verdict, parse_year_life
+from verdict_narrative import build_verdict, build_lifetime_verdict, parse_year_life
 
 MAX_BYTES = 32768
 
@@ -42,9 +42,11 @@ def _calendar(data):
     else: lon = None
     zi = data.get('ziMode', 'change')
     if zi not in ('change', 'keep'): raise ValueError('子时换日选项无效。')
+    ju_method = data.get('juMethod', 'chaibu')
+    if ju_method not in ('chaibu', 'zhirun'): raise ValueError('定局法选项无效，仅支持拆补法或置闰法。')
     ju = _text(data, 'manualJu', maximum=12) or None
     if ju and not re.fullmatch(r'[阴阳](?:遁)?[一二三四五六七八九1-9]局', ju): raise ValueError('手工局式格式示例：阴遁二局。')
-    return dict(use_true_solar=solar, longitude=lon, zi_mode=zi, ju=ju)
+    return dict(use_true_solar=solar, longitude=lon, zi_mode=zi, ju=ju, ju_method=ju_method)
 
 def _cells(chart):
     snap = snapshot(chart, chart_header(chart, {'ju_name': ''}))['九宫']
@@ -123,7 +125,12 @@ def _structured(pkg):
     }
 
 def _time_note(opts):
-    return ('北京时间，已按输入经度校正真太阳时' if opts['use_true_solar'] else '北京时间，未做真太阳时校正') + ('；23点换日' if opts['zi_mode']=='change' else '；0点换日')
+    method_text = '手工定局' if opts.get('ju') else ('置闰法定局' if opts.get('ju_method') == 'zhirun' else '拆补法定局')
+    return (
+        ('北京时间，已按输入经度校正真太阳时' if opts['use_true_solar'] else '北京时间，未做真太阳时校正')
+        + ('；23点换日' if opts['zi_mode']=='change' else '；0点换日')
+        + f'；{method_text}'
+    )
 
 def run_analysis(data):
     if not isinstance(data, dict): raise ValueError('请输入有效的分析资料。')
@@ -186,11 +193,18 @@ def run_analysis(data):
         chart, _ = auto_pan(birth, **opts)
         focus = data.get('focus') or ''
         if focus and focus not in ('事业官运','求财','婚姻','健康'): raise ValueError('专项类别无效。')
-        focus_report = format_package(analyze(chart, focus, gender=gender, year_life=chart['ygz'])) if focus else ''
+        focus_pkg = analyze(chart, focus, gender=gender, year_life=chart['ygz']) if focus else None
+        focus_report = format_package(focus_pkg) if focus_pkg else ''
+        verdict = build_lifetime_verdict(chart, result['分析'], stages=result['大运'], year_life=result['出生年命'], gender=gender)
+        focus_verdict = (
+            build_verdict(chart, category=focus, question=f'终身局{focus}专项参考', pkg=focus_pkg, year_life_raw=chart['ygz'], gender=gender)
+            if focus_pkg else None
+        )
         return {'mode':'lifetime','header':result['盘头'],'cells':_cells(chart),'timeConvention':_time_note(opts),
                 'status':result['状态'], 'yearLife':result['出生年命'], 'order':result['宫序'], 'ageNote':result['年龄口径'],
-                'stages':result['大运'],'orderComparison':result.get('宫序比较'), 'report':format_package(result['分析']),
-                'focus':focus, 'focusReport':focus_report}
+                'stages':result['大运'],'orderComparison':result.get('宫序比较'), 'verdict':verdict,
+                'focus':focus, 'focusVerdict':focus_verdict, 'report':format_package(result['分析']),
+                'focusReport':focus_report}
     if mode not in ('event', 'manual'): raise ValueError('分析模式无效。')
     stamp = _stamp(data.get('time','')) if mode == 'event' else None
     question, outcome = _text(data,'question',True), _text(data,'outcome')

@@ -51,6 +51,7 @@ export default function TimeSelectorForm({
   const [trueSolar, setTrueSolar] = useState(false)
   const [longitude, setLongitude] = useState('')
   const [ziMode, setZiMode] = useState('change')
+  const [juMethod, setJuMethod] = useState('chaibu')
   const [topic, setTopic] = useState('')
   const [primary, setPrimary] = useState('')
   const [stage, setStage] = useState('')
@@ -72,6 +73,7 @@ export default function TimeSelectorForm({
       trueSolar,
       longitude,
       ziMode,
+      juMethod,
       manualJu: manualJu.trim(),
       gender,
       topic: topic.trim(),
@@ -95,6 +97,7 @@ export default function TimeSelectorForm({
       trueSolar,
       longitude,
       ziMode,
+      juMethod,
       manualJu,
       gender,
       topic,
@@ -577,12 +580,24 @@ export default function TimeSelectorForm({
           </label>
 
           <label className="text-[var(--qm-ink-soft)]">
+            定局方法
+            <select
+              className={`${inputCls} mt-1`}
+              value={juMethod}
+              onChange={(e) => setJuMethod(e.target.value)}
+            >
+              <option value="chaibu">拆补法（默认 · 交节换局）</option>
+              <option value="zhirun">置闰法（张志春《神奇之门》超神≥9天置闰）</option>
+            </select>
+          </label>
+
+          <label className="text-[var(--qm-ink-soft)]">
             手工指定局式（可选，如 阴遁九局）
             <input
               className={`${inputCls} mt-1`}
               value={manualJu}
               onChange={(e) => setManualJu(e.target.value)}
-              placeholder="留空则自动拆补定局"
+              placeholder="留空则按所选定局法自动起局"
             />
           </label>
 

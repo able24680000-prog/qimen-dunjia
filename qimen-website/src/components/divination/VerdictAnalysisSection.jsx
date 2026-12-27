@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import {
+  AI_PROVIDER_PRESETS,
   askFollowUpQuestion,
+  clearAiKey,
   detectYearLifeChange,
   loadAiConfig,
   saveAiConfig,
@@ -392,12 +394,36 @@ export default function VerdictAnalysisSection({
 
             {showAiModal && (
               <div className="mb-3 space-y-2.5 border border-[var(--qm-border)] bg-[var(--qm-surface)] p-3.5 text-xs">
-                <div className="font-semibold text-[var(--qm-primary)]">
-                  预留 AI 大模型深度追问接口（OpenAI 兼容协议）
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold text-[var(--qm-primary)]">
+                    BYOK 大模型深度追问接口（OpenAI 兼容协议）
+                  </div>
+                  <span className="border border-[var(--qm-border-soft)] bg-[var(--qm-bg)] px-2 py-0.5 text-[10px] text-[var(--qm-muted)]">
+                    Key 仅存当前会话（关闭标签页自动清除）
+                  </span>
                 </div>
                 <p className="text-[var(--qm-muted)]">
-                  默认使用内置本地奇门引擎即时应答（免 Key、零延迟）。开启后密钥仅保存在当前浏览器本地。
+                  默认使用内置本地奇门引擎即时应答（免 Key、零延迟）。填入个人 API Key 后，系统会将权威九宫数据包喂给大模型结合现实背景做深度追问；接口异常时自动回退本地引擎。
                 </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-[var(--qm-muted)]">快捷预设：</span>
+                  {AI_PROVIDER_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        setAiConfig((c) => ({
+                          ...c,
+                          apiUrl: preset.apiUrl,
+                          model: preset.model,
+                        }))
+                      }
+                      className="border border-[var(--qm-border-soft)] bg-[var(--qm-bg)] px-2 py-0.5 text-[11px] text-[var(--qm-ink-soft)] transition hover:border-[var(--qm-primary)] hover:text-[var(--qm-primary)]"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="space-y-2">
                   <input
                     type="text"
@@ -409,6 +435,7 @@ export default function VerdictAnalysisSection({
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="password"
+                      autoComplete="off"
                       value={aiConfig.apiKey}
                       onChange={(e) => setAiConfig((c) => ({ ...c, apiKey: e.target.value }))}
                       placeholder="API Key (sk-...)"
@@ -432,16 +459,30 @@ export default function VerdictAnalysisSection({
                     />
                     <span>启用外部 AI 回答</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      saveAiConfig(aiConfig)
-                      setShowAiModal(false)
-                    }}
-                    className="qm-btn-primary px-3 py-1.5 text-xs font-semibold"
-                  >
-                    保存配置
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {aiConfig.apiKey && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearAiKey()
+                          setAiConfig((c) => ({ ...c, apiKey: '', enabled: false }))
+                        }}
+                        className="border border-[var(--qm-border)] bg-[var(--qm-bg)] px-2.5 py-1.5 text-xs text-[var(--qm-muted)] hover:border-red-400 hover:text-red-600"
+                      >
+                        清除 Key
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveAiConfig(aiConfig)
+                        setShowAiModal(false)
+                      }}
+                      className="qm-btn-primary px-3 py-1.5 text-xs font-semibold"
+                    >
+                      保存配置
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

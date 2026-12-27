@@ -128,10 +128,88 @@ CN_NUM = {1: '一', 2: '二', 3: '三', 4: '四', 5: '五',
           6: '六', 7: '七', 8: '八', 9: '九', 10: '十'}
 
 
-def determine_ju(y, m, d, hour=12.0, day_ganzhi=None, term_cache={}):
-    """拆补法定局：给定公历日期时刻 → dict(节气, 阴阳, 局数, 符头, 元)
-    节气归属按交节【时刻】判（不是按日期），交节当天上午/下午可能属不同节气。
-    day_ganzhi：四柱日柱（晚子时换日后的日柱），用于符头计算；不传则按公历日期算。"""
+ZHI_RUN_TERMS = [
+    '冬至', '小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种',
+    '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪',
+]
+
+_ZHIRUN_TABLE = None
+
+
+def _build_zhirun_table(term_cache={}):
+    """一次性构建 1900–2101 年置闰法 15 天三元区间表（张志春《神奇之门》超神≥9天于芒种/大雪前置闰标准）。"""
+    global _ZHIRUN_TABLE
+    if _ZHIRUN_TABLE is not None:
+        return _ZHIRUN_TABLE
+
+    def _term_jdn(yr, name):
+        if yr not in term_cache:
+            term_cache[yr] = term_dates_beijing(yr)
+        ty, tm, td, _ = term_cache[yr][name]
+        return jdn(ty, tm, td)
+
+    dz0 = _term_jdn(1900, '冬至')
+    idx0 = (dz0 - BASE_JDN + BASE_IDX) % 60
+    rem = idx0 % 15
+    cur_jdn = dz0 - rem if rem <= 7 else dz0 + (15 - rem)
+    end_jdn = jdn(2101, 1, 1)
+    term_idx = 0
+    starts = []
+    segs = []
+
+    while cur_jdn < end_jdn:
+        term = ZHI_RUN_TERMS[term_idx]
+        starts.append(cur_jdn)
+        segs.append((cur_jdn, term, False))
+        cur_jdn += 15
+        if term == '芒种':
+            cy, _, _ = jd_to_ymd(cur_jdn)
+            if _term_jdn(cy, '夏至') - cur_jdn >= 9:
+                starts.append(cur_jdn)
+                segs.append((cur_jdn, '芒种', True))
+                cur_jdn += 15
+        elif term == '大雪':
+            cy, _, _ = jd_to_ymd(cur_jdn)
+            if _term_jdn(cy, '冬至') - cur_jdn >= 9:
+                starts.append(cur_jdn)
+                segs.append((cur_jdn, '大雪', True))
+                cur_jdn += 15
+        term_idx = (term_idx + 1) % 24
+
+    _ZHIRUN_TABLE = (starts, segs)
+    return _ZHIRUN_TABLE
+
+
+def determine_ju_zhirun(y, m, d, zi_shift=0):
+    """置闰法定局：给定公历日期（含晚子时换日偏移 zi_shift）→ dict(term, yin_yang, ju, futou, yuan, method)。"""
+    from bisect import bisect_right
+    starts, segs = _build_zhirun_table()
+    target_jdn = jdn(y, m, d) + zi_shift
+    pos = bisect_right(starts, target_jdn) - 1
+    if pos < 0:
+        pos = 0
+    seg_start, term, is_run = segs[pos]
+    offset = max(0, min(14, target_jdn - seg_start))
+    yuan_idx = offset // 5
+    yuan = ('上', '中', '下')[yuan_idx]
+    futou = JIAZI[(seg_start + yuan_idx * 5 - BASE_JDN + BASE_IDX) % 60]
+    yin_yang, up, mid, low = JU_TABLE[term]
+    ju_num = (up, mid, low)[yuan_idx]
+    return {
+        'term': f'闰{term}' if is_run else term,
+        'yin_yang': yin_yang,
+        'ju': ju_num,
+        'futou': futou,
+        'yuan': yuan,
+        'method': 'zhirun',
+    }
+
+
+def determine_ju(y, m, d, hour=12.0, day_ganzhi=None, term_cache={}, method='chaibu', zi_shift=0):
+    """定局入口：默认拆补法（method='chaibu'），可选置闰法（method='zhirun'）。
+    拆补法按交节【时刻】判节气，置闰法按上元符头每15天顺推、芒种/大雪前超神≥9天置闰。"""
+    if method == 'zhirun':
+        return determine_ju_zhirun(y, m, d, zi_shift=zi_shift)
     if y not in term_cache:
         term_cache[y] = term_dates_beijing(y)
     dates = term_cache[y]
@@ -162,7 +240,7 @@ def determine_ju(y, m, d, hour=12.0, day_ganzhi=None, term_cache={}):
     yuan = YUAN_BY_BRANCH[futou[1]]
     ju_num = (up, mid, low)[YUAN_ORDER[yuan]]
     return {'term': cur_term, 'yin_yang': yin_yang, 'ju': ju_num,
-            'futou': futou, 'yuan': yuan}
+            'futou': futou, 'yuan': yuan, 'method': 'chaibu'}
 
 
 def ju_str(info):
@@ -290,10 +368,11 @@ def parse_dt(dt_str):
 
 
 def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
-             zi_mode='change', ju=None):
+             zi_mode='change', ju=None, ju_method='chaibu'):
     """一键排盘：公历时间 → 完整盘面。
     longitude/city：真太阳时用的地方经度（city 优先查表）
     ju：手工指定局（'阴二局'/'阳三局'），跳过自动定局
+    ju_method：定局法，'chaibu'（拆补法，默认）或 'zhirun'（置闰法）
     返回 (d, info)；d 为 pan_engine.pan() 结果。失败返回 (None, info)。"""
     from pan_engine import pan
     y, m, d, h, mi = parse_dt(dt_str)
@@ -309,6 +388,8 @@ def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
         notes.append(f"城市未匹配，按输入经度 {longitude}° 计算。")
     if zi_mode not in ('change', 'keep'):
         raise ValueError('未知的子时换日设置')
+    if ju_method not in ('chaibu', 'zhirun'):
+        raise ValueError('未知的定局方法，仅支持拆补法或置闰法')
 
     bz = bazi(y, m, d, h, mi, longitude=lon, use_true_solar=use_true_solar, zi_mode=zi_mode)
 
@@ -325,16 +406,25 @@ def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
         from pan_engine import parse_ju
         yg_flag, parsed_num = parse_ju(ju)
         ju_info = {'term': None, 'yin_yang': '阳' if yg_flag else '阴',
-                   'ju': parsed_num or 0, 'futou': None, 'yuan': None}
+                   'ju': parsed_num or 0, 'futou': None, 'yuan': None, 'method': 'manual'}
         ju_name = ju
     else:
-        ju_info = determine_ju(y, m, d, hour=h + mi / 60.0, day_ganzhi=bz['day'])
+        zi_shift = 1 if (zi_mode == 'change' and int(bz['ts_hour']) >= 23) else 0
+        ju_info = determine_ju(
+            bz['ts_y'], bz['ts_m'], bz['ts_d'],
+            hour=h + mi / 60.0,
+            day_ganzhi=bz['day'],
+            method=ju_method,
+            zi_shift=zi_shift,
+        )
         ju_name = ju_str(ju_info)
 
     dd = pan(gz, ju_name)
+    method_label = {'chaibu': '拆补法', 'zhirun': '置闰法', 'manual': '手工定局'}.get(ju_info.get('method'), '拆补法')
     info = {'bazi': bz, 'ganzhi': gz, 'ju_name': ju_name, 'ju': ju_info.get('ju'),
             'term': ju_info.get('term'), 'yuan': ju_info.get('yuan'),
-            'futou': ju_info.get('futou'), 'longitude': lon,
+            'futou': ju_info.get('futou'), 'ju_method': ju_info.get('method', ju_method),
+            'ju_method_label': method_label, 'longitude': lon,
             'city': city, 'zi_mode': zi_mode, 'use_true_solar': use_true_solar}
     info['input_notes'] = notes
     if dd is not None:
@@ -343,11 +433,12 @@ def auto_pan(dt_str, longitude=None, city=None, use_true_solar=True,
 
 
 def auto_render(dt_str, longitude=None, city=None, use_true_solar=True,
-                zi_mode='change', ju=None, grid=True):
+                zi_mode='change', ju=None, ju_method='chaibu', grid=True):
     """auto_pan + 格式化输出（默认九宫格）"""
     from pan_engine import pname, render, render_grid
     dd, info = auto_pan(dt_str, longitude=longitude, city=city,
-                        use_true_solar=use_true_solar, zi_mode=zi_mode, ju=ju)
+                        use_true_solar=use_true_solar, zi_mode=zi_mode,
+                        ju=ju, ju_method=ju_method)
     if dd is None:
         return f"排盘失败：{dt_str}"
     bz = info['bazi']

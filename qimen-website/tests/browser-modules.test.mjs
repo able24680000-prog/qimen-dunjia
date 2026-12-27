@@ -11,7 +11,7 @@ import {
   CASEBOOK_CHANGED,
   MAX_CASEBOOK_RECORDS,
 } from '../src/lib/casebookStorage.js'
-import { loadAiConfig, saveAiConfig } from '../src/lib/aiFollowUp.js'
+import { clearAiKey, loadAiConfig, saveAiConfig } from '../src/lib/aiFollowUp.js'
 import { fromLunarDateAsync } from '../src/lib/lunar.js'
 
 test('worker startup failures reject pending requests and the next request starts a fresh worker', async (t) => {
@@ -85,13 +85,20 @@ test('casebook appends latest records, caps at MAX_CASEBOOK_RECORDS, signals cha
   }
 })
 
-test('loadAiConfig disables remote LLM by default and only reads API keys from local browser storage', () => {
-  const storage = new Map()
+test('loadAiConfig disables remote LLM by default and stores API keys strictly in sessionStorage', () => {
+  const localMap = new Map()
+  const sessionMap = new Map()
   const previousWindow = globalThis.window
   globalThis.window = {
     localStorage: {
-      getItem: key => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, value),
+      getItem: key => localMap.get(key) ?? null,
+      setItem: (key, value) => localMap.set(key, value),
+      removeItem: key => localMap.delete(key),
+    },
+    sessionStorage: {
+      getItem: key => sessionMap.get(key) ?? null,
+      setItem: (key, value) => sessionMap.set(key, value),
+      removeItem: key => sessionMap.delete(key),
     },
   }
   try {
@@ -106,6 +113,12 @@ test('loadAiConfig disables remote LLM by default and only reads API keys from l
     const configured = loadAiConfig()
     assert.equal(configured.apiKey, 'sk-local')
     assert.equal(configured.enabled, true)
+    // API key must not be persisted in localStorage
+    assert.equal(localMap.get('qimen-ai-config-v1').includes('sk-local'), false)
+
+    clearAiKey()
+    assert.equal(loadAiConfig().apiKey, '')
+    assert.equal(loadAiConfig().enabled, false)
   } finally {
     if (previousWindow) globalThis.window = previousWindow
     else delete globalThis.window

@@ -1733,8 +1733,17 @@ def _build_fengshui_verdict(d, pkg, category, question, self_yl, target_yl):
     if not is_yin and si_rel_code in ('B生A', '比和', '同宫') and not pf_si['jixing'] and pf_si['grade'] not in ('凶', '大凶'):
         good_flags.append(f"地段地基（死门落{pf_si['name']}）平稳生助，基础格局扎实")
 
-    for tag_name, pf_x in [(core_label, core_pf), ('周边环境（时干）', pf_sg), ('地基（死门）', pf_si)]:
-        if pf_x['jixing'] or pf_x['tomb'] or pf_x['void'] or pf_x['grade'] in ('大凶', '凶') or pf_x['pair'] in ('庚+庚', '辛+乙', '癸+辛', '己+辛', '庚+戊'):
+    for tag_name, pf_x in [(core_label, core_pf), ('周边环境（时干）', pf_sg), ('阳宅（生门）' if is_yin else '地基（死门）', pf_sheng if is_yin else pf_si)]:
+        has_harsh_symbol = (
+            pf_x['jixing']
+            or pf_x['tomb']
+            or pf_x['void']
+            or pf_x['grade'] in ('大凶', '凶')
+            or pf_x['pair'] in ('庚+庚', '辛+乙', '癸+辛', '己+辛', '庚+戊')
+            or (pf_x['god'] in ('白虎', '玄武', '螣蛇') and pf_x['starNorm'] == '天芮')
+            or (is_yin and pf_x['pal'] == pf_si['pal'] and pf_x['god'] in ('白虎', '玄武', '螣蛇'))
+        )
+        if has_harsh_symbol:
             issues = []
             if pf_x['grade'] in ('大凶', '凶') or pf_x['pair'] in ('庚+庚', '辛+乙', '癸+辛', '己+辛', '庚+戊'):
                 issues.append(f"「{pf_x['pair']} · {pf_x['geju']}」")
@@ -1744,17 +1753,19 @@ def _build_fengshui_verdict(d, pkg, category, question, self_yl, target_yl):
                 issues.append('入墓')
             if pf_x['void']:
                 issues.append('逢空')
-            risk_flags.append(f"{tag_name}落{pf_x['name']}（{pf_x['dir']}）见{'、'.join(issues)}，局部动线、采光通风或周边设施存在短板")
+            if pf_x['god'] in ('白虎', '玄武', '螣蛇'):
+                issues.append(f"临{pf_x['god']}")
+            risk_flags.append(f"{tag_name}落{pf_x['name']}（{pf_x['dir']}）见{'、'.join(issues)}，局部动线、采光通风或周边环境存在短板")
 
     if rui_rel_code == 'B克A' and not pf_rui['void']:
         risk_flags.append(f"天芮落{pf_rui['name']}（{pf_rui['dir']}）克制居住者，需重点排查该方位潮湿、杂物堆积或空气流通问题")
 
-    if len(good_flags) >= 2 and len(risk_flags) <= 1:
-        level, label = 'good', '气场相生 · 宜居平稳'
-        headline = f"{core_label}与周边气场生助居住者，整体居住舒适度较好"
+    if len(good_flags) >= 2 and len(risk_flags) == 0:
+        level, label = 'good', ('地气平顺 · 格局清宁' if is_yin else '气场相生 · 宜居平稳')
+        headline = f"{core_label}与周边气场生助，整体环境格局相对平顺"
         conclusion = (
-            f"从奇门阳宅/环境取象来看，本局整体偏向宜居平稳。核心亮点在于：{'；'.join(good_flags[:2])}。"
-            f"{'唯需略微留意：' + risk_flags[0] + '。' if risk_flags else '主体房屋、地段与居住者气场未见严重冲克，保持日常采光整洁即可。'}"
+            f"从奇门{'阴宅' if is_yin else '阳宅'}/环境取象来看，本局整体偏向平顺。核心亮点在于：{'；'.join(good_flags[:2])}。"
+            f"主体、地段与人居气场未见严重冲克，保持日常整洁维护即可。"
         )
     elif len(risk_flags) >= 2 and len(risk_flags) > len(good_flags):
         level, label = 'caution', '局部见煞 · 宜先修缮'
@@ -1852,3 +1863,120 @@ def build_verdict(chart, *, category=None, question='', pkg=None, year_life_raw=
         '涉及健康医疗、法律合同、财务投资和重大人生决定时，请结合现实客观信息与专业机构意见。'
     )
     return out
+
+
+def build_lifetime_verdict(chart, pkg, *, stages=None, year_life='', gender=None):
+    """生成终身局白话总断：覆盖本命底盘、事业财运、感情健康与大运节奏。"""
+    det = pkg['detect']
+    rg_stem = visible_stem(chart['rgz'])
+    yg_stem = visible_stem(chart['ygz'])
+    pf_rg = _palace_profile(chart, det, det['palaces']['日干'], rg_stem)
+    pf_yg = _palace_profile(chart, det, det['palaces']['年干'], yg_stem)
+    pf_zf = _palace_profile(chart, det, chart['zf_pal'])
+    pf_zs = _palace_profile(chart, det, chart['zs'])
+
+    kai_pal = _find_gate_palace(chart, '开门') or 6
+    sheng_pal = _find_gate_palace(chart, '生门') or 8
+    he_pal = next((p for p, g in chart['gods'].items() if g == '六合'), 4)
+    rui_pal = _find_star_palace(chart, '天芮') or 2
+
+    pf_kai = _palace_profile(chart, det, kai_pal)
+    pf_sheng = _palace_profile(chart, det, sheng_pal)
+    pf_he = _palace_profile(chart, det, he_pal)
+    pf_rui = _palace_profile(chart, det, rui_pal)
+
+    kai_code, kai_rel = _wuxing_interaction(pf_rg, f'本命日干（{rg_stem}）', pf_kai, '事业平台（开门）')
+    sheng_code, sheng_rel = _wuxing_interaction(pf_rg, f'本命日干（{rg_stem}）', pf_sheng, '财富根基（生门）')
+    he_code, he_rel = _wuxing_interaction(pf_rg, f'本命日干（{rg_stem}）', pf_he, '人际婚姻（六合）')
+    rui_code, _ = _wuxing_interaction(pf_rg, f'本命日干（{rg_stem}）', pf_rui, '健康盲区（天芮）')
+
+    strengths = []
+    notes = []
+    if pf_rg['grade'] in ('大吉', '吉') or pf_rg['gate'] in ('开门', '休门', '生门'):
+        strengths.append(f"本命日干（{rg_stem}）落{pf_rg['name']}临{pf_rg['gate']}·{pf_rg['star']}，先天格局底色较正")
+    if kai_code in ('B生A', '比和', '同宫') and not pf_kai['void']:
+        strengths.append(f"事业开门（{pf_kai['name']}）生助或比和本命，具备借平台稳步立身的基础")
+    if sheng_code in ('B生A', '比和', '同宫') and not pf_sheng['void']:
+        strengths.append(f"财星生门（{pf_sheng['name']}）与本命相生比和，财富积累路径相对清晰")
+    if pf_rg['pal'] == pf_zf['pal'] or _wuxing_interaction(pf_rg, '本命', pf_zf, '值符')[0] == 'B生A':
+        strengths.append(f"得值符（{pf_zf['name']}）护持生助，关键节点易遇贵人或长辈提携")
+
+    if det.get('fuyin_type'):
+        notes.append(f"大局带{det['fuyin_type']}，属于厚积薄发、大器晚成型节奏，宜深耕长期赛道忌频繁折腾")
+    elif det.get('fanyin_type'):
+        notes.append(f"大局带{det['fanyin_type']}，人生阶段切换与跨地域变动较多，须学会在变化中保留现金与底线")
+    if pf_rg['void'] or pf_rg['jixing'] or pf_rg['tomb']:
+        notes.append(f"本命落{pf_rg['name']}带{'空亡' if pf_rg['void'] else ''}{'击刑' if pf_rg['jixing'] else ''}{'入墓' if pf_rg['tomb'] else ''}，早年易有自我设限或怀才未展之感，须靠后天实干破局")
+    if rui_code == 'B克A' or pf_rui['pal'] == pf_rg['pal']:
+        notes.append(f"天芮星落{pf_rui['name']}与本命关联紧密，中长期需重点呵护「{pf_rui['organ']}」并坚持规律体检")
+
+    if len(strengths) >= 2 and len(notes) <= 1:
+        level, label = 'good', '底盘稳健 · 顺势成长'
+        headline = '先天用神呼应较顺，聚焦核心赛道易走出长期复利'
+    elif len(notes) >= 2 and len(strengths) == 0:
+        level, label = 'caution', '磨砺见长 · 稳扎稳打'
+        headline = '盘面起伏与历练偏多，重在避险蓄力与长期深耕'
+    else:
+        level, label = 'neutral', '刚柔并济 · 分段发力'
+        headline = '优势赛道与阶段短板并存，顺应大运节奏更易事半功倍'
+
+    stage_hints = []
+    for st in (stages or [])[:4]:
+        a1, a2 = st['年龄段']
+        stage_hints.append(f"{a1}–{a2}岁行{st['宫']}")
+
+    conclusion = (
+        f"本命年柱为「{year_life or chart['ygz']}」"
+        f"{f'（{gender}）' if gender else ''}，日干{rg_stem}落{pf_rg['name']}（{pf_rg['dir']}），"
+        f"成「{pf_rg['pair']} · {pf_rg['geju']}」格。"
+        f"{'；'.join(strengths[:2]) + '。' if strengths else '盘面重在后天环境选择与专业积累。'}"
+        f"{'需要长期留意的功课在于：' + '；'.join(notes[:2]) + '。' if notes else '整体行运节奏相对平顺，贵在持之以恒。'}"
+        f"{'前四步大运依次为：' + ' → '.join(stage_hints) + '。' if stage_hints else ''}"
+    )
+
+    grounds = [
+        {
+            'title': '1. 本命日干与性格底色',
+            'bullets': [
+                *_global_pattern_bullet(det),
+                f"本命日干（{rg_stem}）落{pf_rg['name']}，临{pf_rg['god']}·{pf_rg['star']}·{pf_rg['gate']}，成「{pf_rg['pair']} · {pf_rg['geju']}」格：{pf_rg['gejuDesc']}。"
+                + _describe_cs_and_harms(pf_rg, '本命'),
+                f"出生年干（{yg_stem}）落{pf_yg['name']}，值符（{chart['zhifu_star']}）落{pf_zf['name']}，值使（{chart['zhishi_gate']}）落{pf_zs['name']}。",
+            ],
+        },
+        {
+            'title': '2. 事业（开门）与财富（生门）发展脉络',
+            'bullets': [
+                f"事业平台看开门（落{pf_kai['name']} · {pf_kai['dir']}，临{pf_kai['star']}·{pf_kai['god']}）：{kai_rel}",
+                f"财富积累看生门（落{pf_sheng['name']} · {pf_sheng['dir']}，临{pf_sheng['star']}·{pf_sheng['god']}）：{sheng_rel}",
+            ],
+        },
+        {
+            'title': '3. 人际婚姻（六合）与健康养护（天芮）',
+            'bullets': [
+                f"人际合作与感情纽带看六合（落{pf_he['name']}，临{pf_he['gate']}·{pf_he['star']}{'，逢空' if pf_he['void'] else ''}）：{he_rel}",
+                f"日常健康养护参考天芮星落{pf_rui['name']}（传统类象多关注「{pf_rui['organ']}」），建议保持规律作息与年度体检。",
+            ],
+        },
+    ]
+
+    return {
+        'tag': '终身命局总览',
+        'headline': headline,
+        'tendencyLabel': label,
+        'tendencyLevel': level,
+        'conclusion': conclusion,
+        'grounds': grounds,
+        'adviceIntro': '奇门终身局以传统符号模型梳理性格禀赋与阶段节奏，并非宿命定论；现实中的教育投入、环境选择与长期行动始终起决定作用。',
+        'actions': [
+            f"1. 赛道与方位参考：事业发展可重点结合「{pf_kai['dir']}（{pf_kai['name']}）」与「{pf_sheng['dir']}（{pf_sheng['name']}）」关联的行业属性与合作资源。",
+            f"2. 节奏与风控意识：{'大局伏吟宜深耕一技之长，忌频繁跨行消耗' if det.get('fuyin_type') else '大局反吟宜在变动中留足安全垫，重大签约务必留痕' if det.get('fanyin_type') else '顺势阶段大胆深耕主业，遇空亡或转换期先守底盘再求进'}。",
+            f"3. 长期健康养护：留意「{pf_rui['organ']}」相关负荷信号，一切健康管理以现代医学体检与专业医师建议为准。",
+        ],
+        'timingSummary': f"大运按每 15 岁一宫推进（{' → '.join(stage_hints) if stage_hints else '共八步大运'}）；映射到具体公历年份前需结合虚岁/周岁与个人现实阶段综合核验。",
+        'disclaimer': (
+            '以上内容属于传统文化与时空决策模型的分析参考，不构成宿命或绝对预测；'
+            '人生发展取决于现实选择、长期学习与专业决策。'
+        ),
+    }
+

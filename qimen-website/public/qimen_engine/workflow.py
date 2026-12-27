@@ -12,7 +12,8 @@ PALACE_ORDERS = {
 
 def chart_header(d, info):
     head = get_xun_head(d['hgz'])
-    return dict(info, 体系='时家阳盘转盘拆补', 旬首=head, 旬空地支=void_map[head],
+    method_tag = '置闰' if info.get('ju_method') == 'zhirun' else '拆补'
+    return dict(info, 体系=f'时家阳盘转盘{method_tag}', 旬首=head, 旬空地支=void_map[head],
                 值符=(d['zhifu_star'], PALACE_NAME[d['zf_pal']]),
                 值使=(d['zhishi_gate'], PALACE_NAME[d['zs']]))
 
